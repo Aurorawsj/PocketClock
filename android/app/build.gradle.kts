@@ -11,8 +11,8 @@ android {
         applicationId = "com.aurorawsj.pocketclock"
         minSdk = 24
         targetSdk = 34
-        versionCode = 101
-        versionName = "10.1.0"
+        versionCode = 12
+        versionName = "1.2.0"
     }
 
     signingConfigs {

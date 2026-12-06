@@ -1136,7 +1136,7 @@
     } else if (activePage === 5) {
       host.innerHTML = `
         <div class="card">
-          <div class="card-head"><span class="card-title">云边小时钟 · PocketClock</span></div>
+          <div class="card-head"><span class="card-title">云边小时钟 · PocketClock V1.2</span></div>
           <p style="font-size:13.5px;line-height:1.7;color:var(--muted);margin:0 0 12px;">
             全平台开源轻量时钟与时间管理套件，覆盖 Windows 桌面端、Android 手机/平板端、iOS/iPadOS 端及免签在线 PWA。<br>
             当前端实时使用系统高精度硬件时钟（<code>performance.now()</code> + 系统时钟同步）。

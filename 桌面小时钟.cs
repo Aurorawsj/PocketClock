@@ -11,11 +11,17 @@ using System.Linq;
 using System.Media;
 using System.Net;
 using System.Net.Sockets;
+using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using System.Xml.Serialization;
+
+[assembly: AssemblyTitle("云边小时钟 · PocketClock")]
+[assembly: AssemblyProduct("云边小时钟 · PocketClock")]
+[assembly: AssemblyVersion("1.2.0.0")]
+[assembly: AssemblyFileVersion("1.2.0.0")]
 
 // ============================================================================
 // 1. 数据模型（100% 兼容旧版 settings-v4.xml）

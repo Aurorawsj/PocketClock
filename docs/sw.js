@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pocketclock-v10.1';
+const CACHE_NAME = 'pocketclock-v1.2';
 const ASSETS = ['./', './index.html', './app.css', './app.js', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', event => {
