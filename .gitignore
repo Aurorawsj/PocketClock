@@ -1,0 +1,10 @@
+*.exe
+*.tmp
+*.user
+*.suo
+*.pdb
+*.log
+bin/
+obj/
+.vs/
+settings*.xml

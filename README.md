@@ -1,0 +1,118 @@
+<div align="center">
+
+# ⏱️ 云边小时钟 · PocketClock
+
+**A zero-dependency, 140 KB single-file C# desktop clock, stopwatch, countdown timer & ambient desktop effects suite for Windows.**
+
+[English](README.md) · [简体中文](README.zh-CN.md)
+
+[![Platform](https://img.shields.io/badge/Platform-Windows%2010%2F11-0078D6?style=flat-square&logo=windows)](#)
+[![Language](https://img.shields.io/badge/C%23-Single%20File-239120?style=flat-square&logo=csharp)](#)
+[![Size](https://img.shields.io/badge/Binary-~140%20KB-16A34A?style=flat-square)](#)
+[![License](https://img.shields.io/badge/License-MIT-blue?style=flat-square)](LICENSE)
+
+<br/>
+
+<img src="docs/images/hero-showcase.png" alt="PocketClock Hero Showcase" width="920"/>
+
+</div>
+
+---
+
+## ✨ Why PocketClock?
+
+Most desktop clock utilities are either bloated Electron apps consuming hundreds of megabytes of RAM, or dated WinForms tools with jagged borders and clunky native dialogs.
+
+**PocketClock** is engineered in **a single pure C# source file (`桌面小时钟.cs`)** using native Win32/DWM/GDI+ APIs:
+- **🪶 Ultra-Lightweight**: Compiles directly with Windows built-in `.NET Framework 4.x csc.exe` into a standalone **~140 KB** executable — zero external DLLs, zero installer.
+- **🎨 Crafted Dual-Theme UI**: Hand-drawn high-DPI controls with **Obsidian Graphite & Glacier Blue** (Dark) and **Pure Alabaster & Cool Slate** (Light) themes, plus Windows 11 native DWM rounded corners, drop shadows, and smooth 120Hz-paced fade-in/fade-out animations.
+- **✨ 18 Full-Screen Ambient Effects**: Celebrate hourly chimes, alarms, or finished countdowns with click-through 50–60fps light effects across your entire screen without interrupting your workflow.
+
+---
+
+## 📸 Interface & Highlights
+
+### 1. Customizable Desktop Dial & 8 Craft Surface Patterns
+Choose between a **vector 7-segment LED display** or any installed system font (`Segoe UI`, `Consolas`, `Georgia`, custom fonts), pick from **10 neon/classic ink presets** (plus persistent custom color slots), fine-tune **Date & Time sizes and X/Y offsets**, switch between **Chinese / English** date & weekday formatting, enable optional **sub-millisecond microsecond ticks (`.ffff`)**, and layer **8 refined background textures** (*Solid, Satin Sheen, Polka Dots, Precision Grid, Carbon Twill, Brushed Metal, Geneva Stripes, Radial Glow*).
+
+<div align="center">
+<img src="docs/images/settings-dark-light.png" alt="Dark & Light Settings Panel" width="920"/>
+</div>
+
+---
+
+### 2. Tile-Based Floating Control Center (Right-Click Menu)
+Right-click anywhere on the desktop dial to summon a compact, tactile **Control Center**:
+- **Mode Tiles**: One-click switch between *Clock*, *Stopwatch*, and *Countdown* (auto-launches with your saved default duration).
+- **Contextual Action Pills**: Start/Pause, Record Lap, Reset, or quick-launch timers right from the floating card.
+- **3 × 2 Quick Toggle Matrix**: *Always on Top*, *Lock Position & Size*, *Mouse Click-Through*, *Minimal Time-Only*, *Microsecond Ticks*, and *Fullscreen (`F11`)* — toggle multiple options continuously without dismissing the panel.
+
+<div align="center">
+<img src="docs/images/control-center.png" alt="Tile Control Center" width="660"/>
+</div>
+
+---
+
+### 3. Precision Stopwatch with Laps & Smart Countdown
+- **Stopwatch**: High-resolution `Stopwatch` timing with live sub-millisecond readout and a scrollable **Lap History** panel showing both split deltas and cumulative timestamps.
+- **Countdown**: Visual stepper cards (`HH : MM : SS`), one-tap presets (`5m / 15m / 25m / 60m`), and a customizable **Default Right-Click Duration** button.
+- **Alarms & NTP Sync**: Multi-alarm card manager with daily repeat toggles, plus automatic **NTP + HTTPS fallback** network time synchronization every 30 minutes.
+
+<div align="center">
+<img src="docs/images/stopwatch-countdown.png" alt="Stopwatch & Countdown" width="920"/>
+</div>
+
+---
+
+### 4. Glassmorphic Notification Cards & 18 Full-Screen Effects
+Pair **6 notification card animations** (*Quiet Rise, Glass Shimmer, Soft Glow Pulse, Orbital Rings, Water Ripples, Audio Bars*) with **18 click-through full-screen ambient effects**:
+
+> *Edge Aura · Zen Ripples · Nordic Aurora · Meteor Shower · Silk Petals · Bokeh Fireflies · Lunar Halo · Cursor Stardust · Festival Fireworks · Neon Ribbons · Ink Wash · Snowfall · Nebula Pulse · Dandelion Seeds · Iridescent Bubbles · Prism Beams · Matrix Starlight · Luminous Butterflies*
+
+<div align="center">
+<img src="docs/images/effects-showcase.png" alt="Ambient Effects & Notification Card" width="920"/>
+</div>
+
+---
+
+## 🚀 Download & Usage
+
+### Option A: Download Standalone Executable (Recommended)
+1. Go to the [**Releases**](https://github.com/Aurorawsj/PocketClock/releases) page.
+2. Download `PocketClock-v10.0.exe` (or `桌面小时钟.exe`, ~140 KB).
+3. Double-click to run directly — no installation required.
+
+### Option B: Build from Source (Zero External Dependencies)
+Requires only Windows 10 / 11 (uses the built-in .NET Framework 4.x compiler):
+
+```bat
+git clone https://github.com/Aurorawsj/PocketClock.git
+cd PocketClock
+build.bat
+```
+
+Or compile manually in PowerShell / CMD:
+```powershell
+& "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /optimize+ /utf8output /out:桌面小时钟.exe 桌面小时钟.cs /r:System.dll /r:System.Core.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:System.Xml.dll
+```
+
+---
+
+## ⌨️ Quick Controls & Shortcuts
+
+| Action | Gesture / Shortcut |
+| :--- | :--- |
+| **Open Settings** | Left-click the dial (or tray icon) |
+| **Open Control Center** | Right-click anywhere on the dial |
+| **Resize Dial Proportionally** | Drag any edge or corner of the dial |
+| **Move Dial** | Drag the dial body (when unlocked) |
+| **Recover from Click-Through** | Hover top-right corner `···` badge, or use tray menu |
+| **Toggle Fullscreen** | `F11` (press `Esc` or `F11` to exit) |
+| **Auto-Hide Settings** | Click anywhere outside the settings window (or `Esc`) |
+| **Launch at Windows Startup** | Toggle `开机自动启动` in *Display* settings (`HKCU\...\Run`, no admin needed) |
+
+---
+
+## 📄 License
+
+This project is licensed under the [MIT License](LICENSE).
