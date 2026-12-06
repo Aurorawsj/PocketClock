@@ -3208,13 +3208,15 @@ sealed class MenuTab : Form {
 sealed class SettingsShell : Form {
     internal Control CloseButton;
     public int SuspendAutoHide;
-    bool dwmRounded, closingAnim, closingImmediate;
+    bool dwmRounded, closingAnim, closingImmediate, everActivated;
+    DateTime shownAt = DateTime.MinValue;
     System.Windows.Forms.Timer animTimer;
 
     public SettingsShell() {
         BackColor = AtelierTheme.WindowBg;
         ForeColor = AtelierTheme.Ink;
         DoubleBuffered = true;
+        MaximizeBox = false;
     }
 
     public void ShowAnimated(IWin32Window owner, Point finalPos) {
@@ -3222,6 +3224,7 @@ sealed class SettingsShell : Form {
         int offset = (int)Math.Round(14 * scale);
         Location = new Point(finalPos.X, finalPos.Y + offset);
         Opacity = 0;
+        shownAt = DateTime.UtcNow;
         Show(owner);
         Activate();
         RunSlideFade(true, finalPos.Y + offset, finalPos.Y, 200, null);
@@ -3267,6 +3270,7 @@ sealed class SettingsShell : Form {
 
     internal bool ShouldAutoClose() {
         if (IsDisposed || !Visible || closingAnim || closingImmediate || SuspendAutoHide > 0) return false;
+        if (!everActivated || (DateTime.UtcNow - shownAt).TotalMilliseconds < 250) return false;
         IntPtr fg = GetForegroundWindow();
         if (fg == Handle) return false;
         uint curPid = (uint)Process.GetCurrentProcess().Id;
@@ -3278,6 +3282,11 @@ sealed class SettingsShell : Form {
         }
         if (fg == IntPtr.Zero || fgPid != curPid) return true;
         return ActiveForm != this;
+    }
+
+    protected override void OnActivated(EventArgs e) {
+        base.OnActivated(e);
+        everActivated = true;
     }
 
     protected override void OnDeactivate(EventArgs e) {
@@ -3309,6 +3318,7 @@ sealed class SettingsShell : Form {
         }
     }
     protected override void WndProc(ref Message message) {
+        if (message.Msg == 0x00A3) return;
         base.WndProc(ref message);
         if (message.Msg == 0x84 && message.Result == (IntPtr)1) {
             var pt = PointToClient(Cursor.Position);
@@ -3338,6 +3348,7 @@ sealed class EditAlarmDialog : Form {
         ForeColor = AtelierTheme.Ink;
         Font = new Font("Microsoft YaHei UI", 9f);
         DoubleBuffered = true;
+        MaximizeBox = false;
 
         var title = new Label {
             Text = Text, Location = new Point(24, 20), AutoSize = true,
@@ -3395,6 +3406,7 @@ sealed class EditAlarmDialog : Form {
         DwmHelper.TryStyleWindow(Handle, AtelierTheme.IsLight, AtelierTheme.CardBorder);
     }
     protected override void WndProc(ref Message m) {
+        if (m.Msg == 0x00A3) return;
         base.WndProc(ref m);
         if (m.Msg == 0x84 && m.Result == (IntPtr)1 && PointToClient(Cursor.Position).Y < 56 * Math.Max(1f, DeviceDpi / 96f))
             m.Result = (IntPtr)2;

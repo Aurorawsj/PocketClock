@@ -1,0 +1,29 @@
+name: PocketClock
+options:
+  bundleIdPrefix: com.aurorawsj
+  deploymentTarget:
+    iOS: "15.0"
+settings:
+  base:
+    MARKETING_VERSION: "10.1.0"
+    CURRENT_PROJECT_VERSION: "101"
+    SWIFT_VERSION: "5.0"
+    TARGETED_DEVICE_FAMILY: "1,2"
+    INFOPLIST_FILE: PocketClock/Info.plist
+    ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    SUPPORTS_MACCATALYST: "NO"
+targets:
+  PocketClock:
+    type: application
+    platform: iOS
+    sources:
+      - path: PocketClock
+        excludes:
+          - www
+          - Info.plist
+      - path: PocketClock/www
+        type: folder
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.aurorawsj.pocketclock
+        PRODUCT_NAME: PocketClock

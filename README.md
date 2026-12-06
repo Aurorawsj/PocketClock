@@ -2,14 +2,16 @@
 
 # ⏱️ 云边小时钟 · PocketClock
 
-**A zero-dependency, 140 KB single-file C# desktop clock, stopwatch, countdown timer & ambient desktop effects suite for Windows.**
+**A minimalist desktop & mobile timepiece, stopwatch, countdown timer & ambient light suite — native apps for Windows (~140 KB single-file C#), Android (`.apk`), iOS / iPadOS (`.ipa`), and Offline Web PWA.**
 
 [English](README.md) · [简体中文](README.zh-CN.md)
 
-[![Platform](https://img.shields.io/badge/Platform-Windows%2010%2F11-0078D6?style=flat-square&logo=windows)](#)
-[![Language](https://img.shields.io/badge/C%23-Single%20File-239120?style=flat-square&logo=csharp)](#)
-[![Size](https://img.shields.io/badge/Binary-~140%20KB-16A34A?style=flat-square)](#)
+[![Platform](https://img.shields.io/badge/Platforms-Windows%20%7C%20Android%20%7C%20iOS%20%7C%20iPadOS%20%7C%20PWA-0078D6?style=flat-square)](#)
+[![Language](https://img.shields.io/badge/Stack-C%23%20%7C%20Kotlin%20%7C%20SwiftUI%20%7C%20PWA-239120?style=flat-square)](#)
+[![Size](https://img.shields.io/badge/Windows%20Binary-~140%20KB-16A34A?style=flat-square)](#)
 [![License](https://img.shields.io/badge/License-MIT-blue?style=flat-square)](LICENSE)
+
+[**🌐 Launch Live Web / PWA**](https://aurorawsj.github.io/PocketClock/) · [**📦 Download All Platforms (Releases)**](https://github.com/Aurorawsj/PocketClock/releases)
 
 <br/>
 
@@ -75,14 +77,32 @@ Pair **6 notification card animations** (*Quiet Rise, Glass Shimmer, Soft Glow P
 
 ---
 
-## 🚀 Download & Usage
+### 5. Cross-Platform Mobile & Tablet Adaptation (Android · iOS / iPadOS · Web PWA)
+Take **PocketClock** onto your phone or tablet as a bedside / desk stand timepiece:
+- **Responsive Phone & Tablet Layouts**: Automatically scales 7-segment LED digits and craft textures for portrait phones (`iPhone` / `Android`) and landscape tablets (`iPad` / `Android Tablet`).
+- **Touch Control Center & Bottom-Sheet Settings**: Tap anywhere on the dial to summon the 3-mode tile control center, toggle Screen Always-On (native `FLAG_KEEP_SCREEN_ON` / `isIdleTimerDisabled` / Wake Lock), microseconds, themes, alarms, and all **18 full-screen ambient effects**.
+- **Native Bridges + 100% Offline Bundle**: Both Android (Kotlin `WebView` + `PocketClockNative`) and iOS/iPadOS (SwiftUI `WKWebView` + `pocketClock` haptic/wakelock handler) package the complete UI offline inside the binary.
 
-### Option A: Download Standalone Executable (Recommended)
-1. Go to the [**Releases**](https://github.com/Aurorawsj/PocketClock/releases) page.
-2. Download `PocketClock-v10.0.exe` (or `桌面小时钟.exe`, ~140 KB).
-3. Double-click to run directly — no installation required.
+<div align="center">
+<img src="docs/images/mobile-showcase.png" alt="PocketClock Mobile and Tablet Showcase" width="920"/>
+</div>
 
-### Option B: Build from Source (Zero External Dependencies)
+---
+
+## 🚀 Cross-Platform Downloads & Installation
+
+| Platform | Package / Entry | Installation & Notes |
+| :--- | :--- | :--- |
+| **Windows 10 / 11** | `桌面小时钟.exe` / `PocketClock-Windows.exe` (~140 KB) | Download directly from [**Releases**](https://github.com/Aurorawsj/PocketClock/releases) and double-click to run (zero external dependencies). *`v10.1` disables accidental title-bar double-click maximize on settings dialogs to preserve crisp scaling.* |
+| **iPhone / iPad & Android (Instant)** | **Offline Web PWA** | Open [**aurorawsj.github.io/PocketClock**](https://aurorawsj.github.io/PocketClock/) in Safari or Chrome → **Add to Home Screen** (`添加到主屏幕`) for instant fullscreen, always-awake stand mode & offline caching without developer certificates. |
+| **Android (Native `.apk`)** | `android/` Kotlin Project | Full Kotlin `WebView` + `PocketClockNative` source included in [`android/`](android/). Build locally via Android Studio / Gradle 8.7 (`gradle -p android assembleRelease`) or download `.apk` once GitHub Actions workflow releases are enabled. |
+| **iPhone / iPad (Native `.ipa`)** | `ios/` SwiftUI Project | Full SwiftUI + `WKWebView` + XcodeGen project included in [`ios/`](ios/). Build locally on macOS (`cd ios && xcodegen generate`) or sideload `.ipa` when built via Xcode / CI. |
+
+---
+
+## 🛠️ Build from Source
+
+### Windows (Zero External Dependencies)
 Requires only Windows 10 / 11 (uses the built-in .NET Framework 4.x compiler):
 
 ```bat
@@ -94,6 +114,22 @@ build.bat
 Or compile manually in PowerShell / CMD:
 ```powershell
 & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /optimize+ /utf8output /out:桌面小时钟.exe 桌面小时钟.cs /r:System.dll /r:System.Core.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:System.Xml.dll
+```
+
+### Android (`android/`)
+Requires JDK 17 + Gradle 8.7 (or Android Studio):
+```bash
+gradle -p android assembleRelease
+```
+
+### iOS / iPadOS (`ios/`)
+Requires macOS with Xcode & [XcodeGen](https://github.com/yonaskolb/XcodeGen):
+```bash
+cd ios
+xcodegen generate
+open PocketClock.xcodeproj
+# Or CLI unsigned device build:
+xcodebuild -project PocketClock.xcodeproj -scheme PocketClock -configuration Release -sdk iphoneos CODE_SIGNING_ALLOWED=NO build
 ```
 
 ---
