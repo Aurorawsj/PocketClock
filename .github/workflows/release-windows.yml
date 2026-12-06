@@ -25,10 +25,11 @@ jobs:
           if (-not (Test-Path $csc)) {
             $csc = "$env:WINDIR\Microsoft.NET\Framework\v4.0.30319\csc.exe"
           }
+          $ver = if ($env:GITHUB_REF -like 'refs/tags/*') { $env:GITHUB_REF_NAME } else { 'v1.2' }
           $src = (Get-Item *.cs | Select-Object -First 1).FullName
           New-Item -ItemType Directory -Force -Path dist | Out-Null
           Copy-Item -LiteralPath $src -Destination "dist\PocketClock.cs" -Force
-          & $csc /nologo /target:winexe /optimize+ /utf8output /win32icon:"pocketclock.ico" /out:"dist\PocketClock-Windows.exe" "dist\PocketClock.cs" /r:System.dll /r:System.Core.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:System.Xml.dll
+          & $csc /nologo /target:winexe /optimize+ /utf8output /win32icon:"pocketclock.ico" /out:"dist\PocketClock-Windows-$ver.exe" "dist\PocketClock.cs" /r:System.dll /r:System.Core.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:System.Xml.dll
           $rc = $LASTEXITCODE
           Remove-Item "dist\PocketClock.cs" -Force -ErrorAction SilentlyContinue
           if ($rc -ne 0) { exit $rc }
@@ -37,7 +38,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: windows-release
-          path: dist/PocketClock-Windows.exe
+          path: dist/PocketClock-Windows-*.exe
 
   publish-release:
     needs: [build-windows]
@@ -57,7 +58,7 @@ jobs:
           body: |
             ## 📦 Windows 电脑版下载与安装
 
-            - **安装包文件**：**`PocketClock-Windows.exe`**（约 192 KB，免安装绿色单文件，下载后直接双击打开即可使用）
+            - **安装包文件**：**`PocketClock-Windows-${{ github.ref_name }}.exe`**（约 192 KB，免安装绿色单文件，下载后直接双击打开即可使用；仓库根目录也已同步放置同名文件）
             - **适用系统**：Windows 10 / Windows 11
             - **V1.2 更新内容**：
               - **浅色极简品牌图标**：通透瓷白 + 冰川钴蓝 + 深石墨极简表盘图标，统一 EXE 文件、窗体与系统托盘视觉。
@@ -71,7 +72,7 @@ jobs:
 
             ## 📦 Download & Run (Windows PC)
 
-            - **Executable**: **`PocketClock-Windows.exe`** (~192 KB standalone portable binary — double-click to run directly, zero dependencies)
+            - **Executable**: **`PocketClock-Windows-${{ github.ref_name }}.exe`** (~192 KB standalone portable binary — double-click to run directly, zero dependencies; also available in the repository root)
             - **What's New in V1.2**:
               - **Light Minimalist Brand Icon**: Porcelain white & glacier cobalt dial icon embedded consistently into EXE, windows, and tray icon.
               - **Visual Thumbnail Galleries**: WYSIWYG grid pickers with instant preview for 12 curated time fonts, 8 date fonts, 16 surface patterns, and 28 full-screen effects.
@@ -79,4 +80,4 @@ jobs:
               - **16 Surface Textures & 28 Refined Effects**: Upgraded textures and toned-down, crisp high-contrast ambient animations (+10 new V1.2 effects).
               - **Windows Polish**: Disabled accidental title-bar double-click maximize on settings & alarm dialogs.
           files: |
-            release-assets/windows-release/PocketClock-Windows.exe
+            release-assets/windows-release/PocketClock-Windows-*.exe

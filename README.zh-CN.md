@@ -22,7 +22,7 @@
 
 ## 📦 下载与安装（Windows 电脑版）
 
-- **一键下载安装包**：[**点击下载 `PocketClock-Windows.exe`（V1.2 · 约 192 KB）**](https://github.com/Aurorawsj/PocketClock/releases/latest/download/PocketClock-Windows.exe)（仓库根目录也已直接放入 [`PocketClock-Windows.exe`](PocketClock-Windows.exe)）
+- **一键下载安装包**：[**点击下载 `PocketClock-Windows-v1.2.exe`（V1.2 · 约 192 KB）**](https://github.com/Aurorawsj/PocketClock/releases/download/v1.2/PocketClock-Windows-v1.2.exe)（仓库根目录也已直接放入 [`PocketClock-Windows-v1.2.exe`](PocketClock-Windows-v1.2.exe)）
 - **安装说明**：免安装绿色单文件，自带浅色极简品牌图标，下载后**直接双击即可运行**，无需任何额外运行库（支持 Windows 10 / 11，支持**隐藏驻留后台**、**可视化网格画廊选款**、12 款精选展示字体、16 款底纹质感与 28 款高雅全屏提醒动画）。
 - **历史版本**：前往 [**Releases 发布页面**](https://github.com/Aurorawsj/PocketClock/releases) 查看更新记录。
 

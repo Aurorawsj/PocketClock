@@ -22,7 +22,7 @@
 
 ## 📦 Download & Install (Windows PC)
 
-- **Direct Download**: [**Download `PocketClock-Windows.exe` (V1.2 · ~192 KB)**](https://github.com/Aurorawsj/PocketClock/releases/latest/download/PocketClock-Windows.exe) (also available directly in the [repository root](PocketClock-Windows.exe))
+- **Direct Download**: [**Download `PocketClock-Windows-v1.2.exe` (V1.2 · ~192 KB)**](https://github.com/Aurorawsj/PocketClock/releases/download/v1.2/PocketClock-Windows-v1.2.exe) (also available directly in the [repository root](PocketClock-Windows-v1.2.exe))
 - **Usage**: Standalone portable binary with light minimalist brand icon — **double-click to run directly** on Windows 10 / 11 with zero external DLLs or installer. *(V1.2 adds visual grid galleries for fonts, textures & effects, curated display typefaces, background tray residence, 16 surface textures, and 28 refined full-screen animations.)*
 - **All Releases**: Visit the [**Releases**](https://github.com/Aurorawsj/PocketClock/releases) page for version history.
 
