@@ -9,7 +9,7 @@
 [![Version](https://img.shields.io/badge/版本-V1.2-0078D6?style=flat-square)](#)
 [![Platform](https://img.shields.io/badge/支持平台-Windows%2010%2F11-0078D6?style=flat-square&logo=windows)](#)
 [![Language](https://img.shields.io/badge/C%23-单文件源码-239120?style=flat-square&logo=csharp)](#)
-[![Size](https://img.shields.io/badge/体积-~140%20KB-16A34A?style=flat-square)](#)
+[![Size](https://img.shields.io/badge/体积-~192%20KB-16A34A?style=flat-square)](#)
 [![License](https://img.shields.io/badge/License-MIT-blue?style=flat-square)](LICENSE)
 
 <br/>
@@ -22,7 +22,7 @@
 
 ## 📦 下载与安装（Windows 电脑版）
 
-- **一键下载安装包**：[**点击下载 `PocketClock-Windows.exe`（V1.2 · 约 140 KB）**](https://github.com/Aurorawsj/PocketClock/releases/latest/download/PocketClock-Windows.exe)
+- **一键下载安装包**：[**点击下载 `PocketClock-Windows.exe`（V1.2 · 约 192 KB）**](https://github.com/Aurorawsj/PocketClock/releases/latest/download/PocketClock-Windows.exe)（仓库根目录也已直接放入 [`PocketClock-Windows.exe`](PocketClock-Windows.exe)）
 - **安装说明**：免安装绿色单文件，自带浅色极简品牌图标，下载后**直接双击即可运行**，无需任何额外运行库（支持 Windows 10 / 11，支持**隐藏驻留后台**、**可视化网格画廊选款**、12 款精选展示字体、16 款底纹质感与 28 款高雅全屏提醒动画）。
 - **历史版本**：前往 [**Releases 发布页面**](https://github.com/Aurorawsj/PocketClock/releases) 查看更新记录。
 
@@ -30,7 +30,7 @@
 
 ## ✨ 核心特性
 
-- **🪶 极致轻量、零外部依赖**：整个程序仅 **一个 C# 源码文件（`桌面小时钟.cs`）**，直接调用 Windows 系统自带 `csc.exe` 即可编译出带**浅色简约风品牌图标**的 **~140 KB** 独立 `.exe`，秒开运行、极低内存占用；支持**隐藏至系统托盘后台驻留**（可选「启动时驻留后台」），后台照常触发闹钟、倒计时与全屏提醒。
+- **🪶 极致轻量、零外部依赖**：整个程序仅 **一个 C# 源码文件（`桌面小时钟.cs`）**，直接调用 Windows 系统自带 `csc.exe` 即可编译出带**浅色简约风品牌图标**的 **~192 KB** 独立 `.exe`，秒开运行、极低内存占用；支持**隐藏至系统托盘后台驻留**（可选「启动时驻留后台」），后台照常触发闹钟、倒计时与全屏提醒。
 - **🖼️ 所见即所得·可视化画廊选择器**：告别纯文字下拉盲选！**时间字体（12 款精选）**、**日期字体（8 款精选）**、**底纹质感（16 款）** 与 **全屏光影特效（28 款）** 全部支持点开弹出网格缩略图画廊，一屏尽览真实效果图，选中即刻实时预览对比。
 - **🎨 清冷高级双主题 UI**：全套高 DPI 抗锯齿自绘控件，提供 **深空石墨 & 冰川冷蓝（深色）** 与 **极简瓷白 & 冷感石墨（浅色）** 双主题（支持跟随系统自动切换），接入 Win11 原生 DWM 圆角与柔和阴影，设置窗口支持 120Hz 级丝滑弹出/收起与点击外部自动收起。
 - **🕰️ 工艺级表盘自定义**：

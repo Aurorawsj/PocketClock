@@ -57,7 +57,7 @@ jobs:
           body: |
             ## 📦 Windows 电脑版下载与安装
 
-            - **安装包文件**：**`PocketClock-Windows.exe`**（约 140 KB，免安装绿色单文件，下载后直接双击打开即可使用）
+            - **安装包文件**：**`PocketClock-Windows.exe`**（约 192 KB，免安装绿色单文件，下载后直接双击打开即可使用）
             - **适用系统**：Windows 10 / Windows 11
             - **V1.2 更新内容**：
               - **浅色极简品牌图标**：通透瓷白 + 冰川钴蓝 + 深石墨极简表盘图标，统一 EXE 文件、窗体与系统托盘视觉。
@@ -71,7 +71,12 @@ jobs:
 
             ## 📦 Download & Run (Windows PC)
 
-            - **Executable**: **`PocketClock-Windows.exe`** (~140 KB standalone portable binary — double-click to run directly, zero dependencies)
-            - **What's New in V1.2**: Disabled accidental title-bar double-click maximize on settings & alarm dialogs to preserve crisp high-DPI scaling.
+            - **Executable**: **`PocketClock-Windows.exe`** (~192 KB standalone portable binary — double-click to run directly, zero dependencies)
+            - **What's New in V1.2**:
+              - **Light Minimalist Brand Icon**: Porcelain white & glacier cobalt dial icon embedded consistently into EXE, windows, and tray icon.
+              - **Visual Thumbnail Galleries**: WYSIWYG grid pickers with instant preview for 12 curated time fonts, 8 date fonts, 16 surface patterns, and 28 full-screen effects.
+              - **Background Tray Residence**: Hide cleanly to the system tray (optional *Launch in Background*) while alarms, countdowns, and reminders continue running.
+              - **16 Surface Textures & 28 Refined Effects**: Upgraded textures and toned-down, crisp high-contrast ambient animations (+10 new V1.2 effects).
+              - **Windows Polish**: Disabled accidental title-bar double-click maximize on settings & alarm dialogs.
           files: |
             release-assets/windows-release/PocketClock-Windows.exe

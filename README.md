@@ -2,14 +2,14 @@
 
 # ⏱️ 云边小时钟 · PocketClock
 
-**A zero-dependency, ~140 KB single-file C# desktop clock, stopwatch, countdown timer & ambient desktop effects suite for Windows.**
+**A zero-dependency, ~192 KB single-file C# desktop clock, stopwatch, countdown timer & ambient desktop effects suite for Windows.**
 
 [English](README.md) · [简体中文](README.zh-CN.md)
 
 [![Version](https://img.shields.io/badge/Version-V1.2-0078D6?style=flat-square)](#)
 [![Platform](https://img.shields.io/badge/Platform-Windows%2010%2F11-0078D6?style=flat-square&logo=windows)](#)
 [![Language](https://img.shields.io/badge/C%23-Single%20File-239120?style=flat-square&logo=csharp)](#)
-[![Size](https://img.shields.io/badge/Binary-~140%20KB-16A34A?style=flat-square)](#)
+[![Size](https://img.shields.io/badge/Binary-~192%20KB-16A34A?style=flat-square)](#)
 [![License](https://img.shields.io/badge/License-MIT-blue?style=flat-square)](LICENSE)
 
 <br/>
@@ -22,7 +22,7 @@
 
 ## 📦 Download & Install (Windows PC)
 
-- **Direct Download**: [**Download `PocketClock-Windows.exe` (V1.2 · ~140 KB)**](https://github.com/Aurorawsj/PocketClock/releases/latest/download/PocketClock-Windows.exe)
+- **Direct Download**: [**Download `PocketClock-Windows.exe` (V1.2 · ~192 KB)**](https://github.com/Aurorawsj/PocketClock/releases/latest/download/PocketClock-Windows.exe) (also available directly in the [repository root](PocketClock-Windows.exe))
 - **Usage**: Standalone portable binary with light minimalist brand icon — **double-click to run directly** on Windows 10 / 11 with zero external DLLs or installer. *(V1.2 adds visual grid galleries for fonts, textures & effects, curated display typefaces, background tray residence, 16 surface textures, and 28 refined full-screen animations.)*
 - **All Releases**: Visit the [**Releases**](https://github.com/Aurorawsj/PocketClock/releases) page for version history.
 
@@ -33,7 +33,7 @@
 Most desktop clock utilities are either bloated Electron apps consuming hundreds of megabytes of RAM, or dated WinForms tools with jagged borders and clunky native dialogs.
 
 **PocketClock** is engineered in **a single pure C# source file (`桌面小时钟.cs`)** using native Win32/DWM/GDI+ APIs:
-- **🪶 Ultra-Lightweight & Background Residence**: Compiles directly with Windows built-in `.NET Framework 4.x csc.exe` into a standalone **~140 KB** executable with a light minimalist brand icon — zero external DLLs, zero installer. Can hide cleanly to the system tray (optional *Launch in Background*) while alarms, countdowns, and full-screen effects continue running on schedule.
+- **🪶 Ultra-Lightweight & Background Residence**: Compiles directly with Windows built-in `.NET Framework 4.x csc.exe` into a standalone **~192 KB** executable with a light minimalist brand icon — zero external DLLs, zero installer. Can hide cleanly to the system tray (optional *Launch in Background*) while alarms, countdowns, and full-screen effects continue running on schedule.
 - **🖼️ Visual Grid Galleries (WYSIWYG)**: Pick from live rendered thumbnail galleries for **12 curated time fonts**, **8 date fonts**, **16 craft surface textures**, and **28 full-screen effects** with one-click live preview instead of blind scrolling.
 - **🎨 Crafted Dual-Theme UI**: Hand-drawn high-DPI controls with **Obsidian Graphite & Glacier Blue** (Dark) and **Pure Alabaster & Cool Slate** (Light) themes, plus Windows 11 native DWM rounded corners, drop shadows, and smooth 120Hz-paced fade-in/fade-out animations.
 - **✨ 28 Refined Full-Screen Effects**: Celebrate hourly chimes, alarms, or finished countdowns with tasteful, click-through 50–60fps light effects across your entire screen without interrupting your workflow.

@@ -1,4 +1,5 @@
 *.exe
+!PocketClock-Windows.exe
 *.tmp
 *.user
 *.suo
