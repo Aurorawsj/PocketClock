@@ -34,7 +34,7 @@ Most desktop clock utilities are either bloated Electron apps consuming hundreds
 
 **PocketClock** is engineered in **a single pure C# source file (`桌面小时钟.cs`)** using native Win32/DWM/GDI+ APIs:
 - **🪶 Ultra-Lightweight & Background Residence**: Compiles directly with Windows built-in `.NET Framework 4.x csc.exe` into a standalone **~192 KB** executable with a light minimalist brand icon — zero external DLLs, zero installer. Can hide cleanly to the system tray (optional *Launch in Background*) while alarms, countdowns, and full-screen effects continue running on schedule.
-- **🖼️ Visual Grid Galleries (WYSIWYG)**: Pick from live rendered thumbnail galleries for **12 curated time fonts**, **8 date fonts**, **16 craft surface textures**, and **28 full-screen effects** with one-click live preview instead of blind scrolling.
+- **🖼️ Visual Grid Galleries (WYSIWYG)**: Pick from live rendered thumbnail galleries for **12 curated time fonts** (with automatic date-font pairing), **16 craft surface textures**, and **28 full-screen effects** with one-click live preview instead of blind scrolling.
 - **🎨 Crafted Dual-Theme UI**: Hand-drawn high-DPI controls with **Obsidian Graphite & Glacier Blue** (Dark) and **Pure Alabaster & Cool Slate** (Light) themes, plus Windows 11 native DWM rounded corners, drop shadows, and smooth 120Hz-paced fade-in/fade-out animations.
 - **✨ 28 Refined Full-Screen Effects**: Celebrate hourly chimes, alarms, or finished countdowns with tasteful, click-through 50–60fps light effects across your entire screen without interrupting your workflow.
 
@@ -43,7 +43,7 @@ Most desktop clock utilities are either bloated Electron apps consuming hundreds
 ## 📸 Interface & Highlights
 
 ### 1. Customizable Desktop Dial, Curated Display Fonts & 16 Surface Patterns
-Choose via visual thumbnail galleries between a **vector 7-segment LED display**, **12 curated display fonts** (*Bahnschrift, Segoe UI Light, Century Gothic, Consolas, Cascadia Mono, Candara, Georgia, Palatino*, etc.), or any system font; pair **8 curated date fonts**, **10 neon/classic ink presets** (plus persistent custom color slots), fine-tune **Date & Time sizes and X/Y offsets**, switch between **Chinese / English** date & weekday formatting, enable optional **sub-millisecond microsecond ticks (`.ffff`)**, and layer **16 refined background textures** (*Solid, Satin Sheen, Polka Dots, Precision Grid, Carbon Twill, Brushed Metal, Geneva Stripes, Radial Glow, Clous de Paris, Sunburst, Honeycomb, Frosted Grain, Perlage, Herringbone Chevron, Aurora Glass, Concentric Vinyl*).
+Choose via visual thumbnail galleries between a **vector 7-segment LED display**, **12 curated display fonts** (*Bahnschrift, Segoe UI Light, Century Gothic, Consolas, Cascadia Mono, Candara, Georgia, Palatino*, etc.), or any system font — date typography adapts automatically to match your chosen numeral style. Pair **10 neon/classic ink presets** (plus persistent custom color slots), fine-tune **Date & Time sizes and X/Y offsets**, switch between **Chinese / English** date & weekday formatting, enable optional **sub-millisecond microsecond ticks (`.ffff`)**, and layer **16 refined background textures** (*Solid, Satin Sheen, Polka Dots, Precision Grid, Carbon Twill, Brushed Metal, Geneva Stripes, Radial Glow, Clous de Paris, Sunburst, Honeycomb, Frosted Grain, Perlage, Herringbone Chevron, Aurora Glass, Concentric Vinyl*).
 
 <div align="center">
 <img src="docs/images/settings-dark-light.png" alt="Dark & Light Settings Panel" width="920"/>

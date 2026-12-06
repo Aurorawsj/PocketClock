@@ -1280,7 +1280,7 @@ sealed class AtelierVisualPicker : Control {
         }
         Rectangle PreviewPillRect {
             get {
-                int pw = (int)Math.Round(104 * s), ph = (int)Math.Round(24 * s);
+                int pw = (int)Math.Round(86 * s), ph = (int)Math.Round(24 * s);
                 return new Rectangle(CloseBtnRect.Left - pw - (int)Math.Round(8 * s), (headerH - ph) / 2, pw, ph);
             }
         }
@@ -1363,7 +1363,7 @@ sealed class AtelierVisualPicker : Control {
                 using (var dbr = new SolidBrush(previewOn ? AtelierTheme.Accent : AtelierTheme.Subtle))
                     g.FillEllipse(dbr, pr.X + 9f * s, pr.Y + (pr.Height - dotSz) / 2f, dotSz, dotSz);
                 using (var pf = new Font("Microsoft YaHei UI", 8f))
-                    TextRenderer.DrawText(g, "点击即预览", pf, new Rectangle(pr.X + (int)(17 * s), pr.Y, pr.Width - (int)(20 * s), pr.Height), previewOn ? AtelierTheme.Accent : AtelierTheme.Muted, TextFormatFlags.VerticalCenter | TextFormatFlags.Left);
+                    TextRenderer.DrawText(g, "点击预览", pf, new Rectangle(pr.X + (int)(17 * s), pr.Y, pr.Width - (int)(20 * s), pr.Height), previewOn ? AtelierTheme.Accent : AtelierTheme.Muted, TextFormatFlags.VerticalCenter | TextFormatFlags.Left);
             }
 
             var cr = CloseBtnRect;
@@ -2045,7 +2045,7 @@ public class DeskClock : Form {
     }
 
     SettingsShell panel;
-    AtelierVisualPicker patPickerRef, timeFontPickerRef, dateFontPickerRef;
+    AtelierVisualPicker patPickerRef, timeFontPickerRef;
     Label swDisplay, swMicroDisplay, cdDisplay, swStateLabel, cdStateLabel;
     AtelierButton swAction, swLapBtn, cdAction;
     DurationStepper duration;
@@ -2067,8 +2067,14 @@ public class DeskClock : Form {
         try { return new Font(p.Typeface, 14, (FontStyle)((p.Weight & 3) | (p.BoldDigits ? 1 : 0)), GraphicsUnit.Pixel); }
         catch (ArgumentException) { return new Font("Segoe UI", 14, GraphicsUnit.Pixel); }
     }
+    string PairedDateTypeface() {
+        if (p.Digital || string.IsNullOrEmpty(p.Typeface)) return "Segoe UI";
+        if (string.Equals(p.Typeface, "Impact", StringComparison.OrdinalIgnoreCase)) return "Bahnschrift";
+        return p.Typeface;
+    }
     Font DateDialFont(float px) {
-        try { return new Font(p.DateTypeface, Math.Max(8f, px), (FontStyle)((p.DateWeight & 3) | (p.BoldDate ? 1 : 0)), GraphicsUnit.Pixel); }
+        FontStyle st = (FontStyle)((p.Digital ? 0 : (p.Weight & 3)) | (p.BoldDate ? 1 : 0));
+        try { return new Font(PairedDateTypeface(), Math.Max(8f, px), st, GraphicsUnit.Pixel); }
         catch (ArgumentException) { return new Font("Segoe UI", Math.Max(8f, px), (FontStyle)(p.BoldDate ? 1 : 0), GraphicsUnit.Pixel); }
     }
 
@@ -2600,7 +2606,6 @@ public class DeskClock : Form {
     void RefreshDial() {
         if (patPickerRef != null && !patPickerRef.IsDisposed) patPickerRef.Invalidate();
         if (timeFontPickerRef != null && !timeFontPickerRef.IsDisposed) timeFontPickerRef.Invalidate();
-        if (dateFontPickerRef != null && !dateFontPickerRef.IsDisposed) dateFontPickerRef.Invalidate();
         if (!Layered || !Visible || Width < 1 || Height < 1) { Invalidate(); return; }
         using (var bmp = new Bitmap(Width, Height, PixelFormat.Format32bppPArgb)) {
             using (var g = Graphics.FromImage(bmp)) {
@@ -3197,12 +3202,12 @@ public class DeskClock : Form {
 
         string[] sections = { "显示", "正计时", "倒计时", "闹钟", "提醒", "校时" };
         string[] subs = {
-            "定制数字荧光色彩、日期字体字号与工艺底纹",
-            "精准微秒级计时表盘与时间节点记录",
-            "设定专注时段，到时轻柔唤醒",
-            "管理日常与单次提醒闹钟",
-            "选择玻璃质感提示卡与 28 款全屏光影",
-            "自动与标准网络时间源保持精准同步"
+            "数字样式、色彩与底纹背景",
+            "微秒计时与节点记录",
+            "设定专注时段，到时柔和唤醒",
+            "管理日程与单次闹钟",
+            "提示卡动效与全屏光影",
+            "网络时间自动校准"
         };
         string[] icons = { "display", "stopwatch", "timer", "alarm", "sparkle", "sync" };
 
@@ -3269,21 +3274,21 @@ public class DeskClock : Form {
         var cardOpts = new AtelierCard { Bounds = new Rectangle(384, 0, 314, 538) };
         pgDisplay.Controls.Add(cardType); pgDisplay.Controls.Add(cardBg); pgDisplay.Controls.Add(cardOpts);
 
-        // 左上卡：时间数字（精选 12 款展示型字体可视化画廊）
-        MakeLabel(cardType, "时间数字（点击浏览 12 款精选展示字体）", 18, 12, 9.2f, AtelierTheme.Muted);
+        // 左上卡：时间字体（12 款展示字体可视化画廊）
+        MakeLabel(cardType, "时间字体", 18, 12, 9.2f, AtelierTheme.Muted);
         string[] timeFamilies = {
             "", "Bahnschrift", "Segoe UI Light", "Segoe UI",
             "Century Gothic", "Consolas", "Cascadia Mono", "Candara",
             "Georgia", "Palatino Linotype", "Franklin Gothic Medium", "Impact"
         };
         string[] timeFontNames = {
-            "七段数码管", "德标 · Bahnschrift", "极细 · Segoe Light", "现代 · Segoe UI",
-            "包豪斯 · Century", "等宽 · Consolas", "极客 · Cascadia", "人文 · Candara",
-            "衬线 · Georgia", "罗马 · Palatino", "粗黑 · Franklin", "醒目 · Impact"
+            "数码管", "Bahnschrift", "Segoe Light", "Segoe UI",
+            "Century", "Consolas", "Cascadia", "Candara",
+            "Georgia", "Palatino", "Franklin", "Impact"
         };
         int selFont = Array.IndexOf(timeFamilies, p.Typeface);
         int initFontIdx = p.Digital ? 0 : (selFont > 0 && p.Weight == 0 ? selFont : -1);
-        var fontDrop = new AtelierVisualPicker(timeFontNames, Math.Max(0, initFontIdx), 4, "精选时间数字展示字体（12 款 · 实时预览）", false,
+        var fontDrop = new AtelierVisualPicker(timeFontNames, Math.Max(0, initFontIdx), 4, "时间字体", false,
             delegate(int idx, Graphics g, Rectangle r) {
                 using (var bbr = new SolidBrush(Ink(0))) g.FillRectangle(bbr, r);
                 bool useDig = idx == 0 || (idx < 0 && p.Digital);
@@ -3310,7 +3315,7 @@ public class DeskClock : Form {
                     }
                 }
             }) { Bounds = new Rectangle(18, 38, 250, 28) };
-        if (initFontIdx < 0) fontDrop.SetCustomLabel("自选 · " + p.Typeface);
+        if (initFontIdx < 0) fontDrop.SetCustomLabel(p.Typeface);
         timeFontPickerRef = fontDrop;
         cardType.Controls.Add(fontDrop);
 
@@ -3321,7 +3326,7 @@ public class DeskClock : Form {
                 using (var dialog = new FontDialog { Font = initial, FontMustExist = true, AllowVectorFonts = true, AllowSimulations = false, ShowEffects = false }) {
                     if (dialog.ShowDialog(f) != DialogResult.OK) return;
                     p.Digital = false; p.Typeface = dialog.Font.Name; p.Weight = (int)dialog.Font.Style & 3;
-                    fontDrop.SetCustomLabel("自选 · " + p.Typeface);
+                    fontDrop.SetCustomLabel(p.Typeface);
                     RefreshDial(); Save();
                 }
             } finally {
@@ -3329,7 +3334,7 @@ public class DeskClock : Form {
                 if (!f.IsDisposed && f.Visible) f.Activate();
             }
         };
-        var chooseFontBtn = new AtelierButton { Variant = ButtonVariant.Secondary, Text = "字体…", Bounds = new Rectangle(276, 38, 76, 28), Radius = 8f };
+        var chooseFontBtn = new AtelierButton { Variant = ButtonVariant.Secondary, Text = "更多字体…", Bounds = new Rectangle(276, 38, 76, 28), Radius = 8f };
         chooseFontBtn.Click += delegate { chooseFont(); };
         cardType.Controls.Add(chooseFontBtn);
 
@@ -3346,90 +3351,35 @@ public class DeskClock : Form {
         timeSlider.ValueChanged += delegate(int v) { p.TimeFontScale = v; timeSizeVal.Text = v + "%"; RefreshDial(); Save(); };
         cardType.Controls.Add(timeSlider);
 
-        AddColorSection(cardType, "数字颜色（悬停色点看荧光色名）", 112, true, f);
+        AddColorSection(cardType, "数字颜色", 112, true, f);
 
         var boldToggle = new AtelierToggle { Text = "数字加粗", Checked = p.BoldDigits, Bounds = new Rectangle(18, 180, 334, 24) };
         boldToggle.CheckedChanged += delegate(bool b) { p.BoldDigits = b; RefreshDial(); Save(); };
         cardType.Controls.Add(boldToggle);
 
-        // 左下卡：日期样式与工艺底纹
-        MakeLabel(cardBg, "日期样式与底纹背景", 18, 12, 9.2f, AtelierTheme.Muted);
+        // 左下卡：日期布局与底纹背景（日期字体自动适配数字字体）
+        MakeLabel(cardBg, "日期与底纹", 18, 12, 9.2f, AtelierTheme.Muted);
         var resetPosBtn = new AtelierButton {
             Variant = ButtonVariant.Ghost, Text = "复位位置",
             Bounds = new Rectangle(286, 8, 68, 22), Font = new Font("Microsoft YaHei UI", 8f), Radius = 6f
         };
         cardBg.Controls.Add(resetPosBtn);
 
-        string[] dateFontFamilies = {
-            "Microsoft YaHei UI", "DengXian Light", "Segoe UI Light", "Bahnschrift",
-            "Consolas", "Georgia", "FangSong", "KaiTi"
-        };
-        string[] dateFontNames = {
-            "雅黑清晰 · YaHei", "纤细等线 · DengXian", "极细现代 · Segoe", "工业德标 · Bahnschrift",
-            "仪盘等宽 · Consolas", "典雅衬线 · Georgia", "书卷仿宋 · 仿宋", "清雅楷体 · 楷体"
-        };
-        int selDateFont = Array.IndexOf(dateFontFamilies, p.DateTypeface);
-        int initDateFontIdx = selDateFont >= 0 && p.DateWeight == 0 ? selDateFont : -1;
-        var dateFontDrop = new AtelierVisualPicker(dateFontNames, Math.Max(0, initDateFontIdx), 4, "精选日期与星期展示字体（8 款 · 实时预览）", false,
-            delegate(int idx, Graphics g, Rectangle r) {
-                using (var bbr = new SolidBrush(Ink(0))) g.FillRectangle(bbr, r);
-                string fname = idx < 0 ? p.DateTypeface : dateFontFamilies[idx];
-                FontStyle fst = idx < 0 ? (FontStyle)(p.DateWeight & 3) : FontStyle.Regular;
-                float px = Math.Max(9f, r.Height * 0.44f);
-                Font sampleFont;
-                try { sampleFont = new Font(fname, px, fst, GraphicsUnit.Pixel); }
-                catch (ArgumentException) { sampleFont = new Font("Microsoft YaHei UI", px, FontStyle.Regular, GraphicsUnit.Pixel); }
-                using (sampleFont)
-                using (var fbr = new SolidBrush(Ink(1)))
-                using (var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center }) {
-                    g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
-                    g.DrawString("12月6日 · 周日", sampleFont, fbr, new RectangleF(r.X, r.Y, r.Width, r.Height), sf);
-                }
-            }) { Bounds = new Rectangle(18, 36, 250, 28) };
-        if (initDateFontIdx < 0) dateFontDrop.SetCustomLabel("自选 · " + p.DateTypeface);
-        dateFontPickerRef = dateFontDrop;
-        cardBg.Controls.Add(dateFontDrop);
-
-        Action chooseDateFont = delegate {
-            f.SuspendAutoHide++;
-            try {
-                using (var initial = DateDialFont(14))
-                using (var dialog = new FontDialog { Font = initial, FontMustExist = true, AllowVectorFonts = true, AllowSimulations = false, ShowEffects = false }) {
-                    if (dialog.ShowDialog(f) != DialogResult.OK) return;
-                    p.DateTypeface = dialog.Font.Name; p.DateWeight = (int)dialog.Font.Style & 3;
-                    dateFontDrop.SetCustomLabel("自选 · " + p.DateTypeface);
-                    RefreshDial(); Save();
-                }
-            } finally {
-                f.SuspendAutoHide = Math.Max(0, f.SuspendAutoHide - 1);
-                if (!f.IsDisposed && f.Visible) f.Activate();
-            }
-        };
-        var chooseDateBtn = new AtelierButton { Variant = ButtonVariant.Secondary, Text = "字体…", Bounds = new Rectangle(276, 36, 76, 28), Radius = 8f };
-        chooseDateBtn.Click += delegate { chooseDateFont(); };
-        cardBg.Controls.Add(chooseDateBtn);
-
-        dateFontDrop.SelectedIndexChanged += delegate(int index) {
-            if (index < 0 || index >= dateFontFamilies.Length) return;
-            p.DateTypeface = dateFontFamilies[index]; p.DateWeight = 0;
-            RefreshDial(); Save();
-        };
-
-        MakeLabel(cardBg, "日期字号", 18, 74, 8.8f, AtelierTheme.Ink);
-        var dateSizeVal = MakeLabel(cardBg, p.DateFontScale + "%", 316, 74, 8.8f, AtelierTheme.Accent);
-        var dateSlider = new AtelierSlider(60, 160, p.DateFontScale) { Bounds = new Rectangle(88, 70, 222, 24) };
+        MakeLabel(cardBg, "日期字号", 18, 44, 8.8f, AtelierTheme.Ink);
+        var dateSizeVal = MakeLabel(cardBg, p.DateFontScale + "%", 316, 44, 8.8f, AtelierTheme.Accent);
+        var dateSlider = new AtelierSlider(60, 160, p.DateFontScale) { Bounds = new Rectangle(88, 40, 222, 24) };
         dateSlider.ValueChanged += delegate(int v) { p.DateFontScale = v; dateSizeVal.Text = v + "%"; RefreshDial(); Save(); };
         cardBg.Controls.Add(dateSlider);
 
-        MakeLabel(cardBg, "左右微调", 18, 106, 8.8f, AtelierTheme.Ink);
-        var offXVal = MakeLabel(cardBg, (p.DateOffsetX > 0 ? "+" : "") + p.DateOffsetX, 316, 106, 8.8f, AtelierTheme.Accent);
-        var offXSlider = new AtelierSlider(-60, 60, p.DateOffsetX) { Bounds = new Rectangle(88, 102, 222, 24) };
+        MakeLabel(cardBg, "左右微调", 18, 78, 8.8f, AtelierTheme.Ink);
+        var offXVal = MakeLabel(cardBg, (p.DateOffsetX > 0 ? "+" : "") + p.DateOffsetX, 316, 78, 8.8f, AtelierTheme.Accent);
+        var offXSlider = new AtelierSlider(-60, 60, p.DateOffsetX) { Bounds = new Rectangle(88, 74, 222, 24) };
         offXSlider.ValueChanged += delegate(int v) { p.DateOffsetX = v; offXVal.Text = (v > 0 ? "+" : "") + v; RefreshDial(); Save(); };
         cardBg.Controls.Add(offXSlider);
 
-        MakeLabel(cardBg, "上下微调", 18, 138, 8.8f, AtelierTheme.Ink);
-        var offYVal = MakeLabel(cardBg, (p.DateOffsetY > 0 ? "+" : "") + p.DateOffsetY, 316, 138, 8.8f, AtelierTheme.Accent);
-        var offYSlider = new AtelierSlider(-20, 40, p.DateOffsetY) { Bounds = new Rectangle(88, 134, 222, 24) };
+        MakeLabel(cardBg, "上下微调", 18, 112, 8.8f, AtelierTheme.Ink);
+        var offYVal = MakeLabel(cardBg, (p.DateOffsetY > 0 ? "+" : "") + p.DateOffsetY, 316, 112, 8.8f, AtelierTheme.Accent);
+        var offYSlider = new AtelierSlider(-20, 40, p.DateOffsetY) { Bounds = new Rectangle(88, 108, 222, 24) };
         offYSlider.ValueChanged += delegate(int v) { p.DateOffsetY = v; offYVal.Text = (v > 0 ? "+" : "") + v; RefreshDial(); Save(); };
         cardBg.Controls.Add(offYSlider);
 
@@ -3440,28 +3390,28 @@ public class DeskClock : Form {
             RefreshDial(); Save();
         };
 
-        MakeLabel(cardBg, "底纹质感", 18, 174, 8.8f, AtelierTheme.Ink);
+        MakeLabel(cardBg, "底纹质感", 18, 150, 8.8f, AtelierTheme.Ink);
         string[] patternNames = {
             "纯色", "丝缎光泽", "波点阵列", "精工网格", "碳纤斜纹", "拉丝金属", "日内瓦波纹", "径向光晕",
-            "巴黎钉纹", "太阳放射纹", "蜂巢晶格", "磨砂微粒", "鱼鳞珍珠纹", "几何人字纹", "极光玻璃渐变", "黑胶同心纹"
+            "巴黎钉纹", "太阳放射纹", "蜂巢晶格", "磨砂微粒", "鱼鳞珍珠纹", "几何人字纹", "极光渐变", "黑胶同心纹"
         };
-        var patDrop = new AtelierVisualPicker(patternNames, p.Pattern, 4, "选择表盘底纹质感（16 款 · 实时预览）", false,
+        var patDrop = new AtelierVisualPicker(patternNames, p.Pattern, 4, "表盘底纹", false,
             delegate(int idx, Graphics g, Rectangle r) {
                 DrawPatternSample(g, r, idx, Ink(0), Ink(1), 255, Math.Max(0.65f, WindowScale() * 0.72f), false);
             }) {
-            Bounds = new Rectangle(102, 168, 250, 28)
+            Bounds = new Rectangle(102, 144, 250, 28)
         };
         patDrop.SelectedIndexChanged += delegate(int v) { p.Pattern = v; RefreshDial(); Save(); };
         patPickerRef = patDrop;
         cardBg.Controls.Add(patDrop);
 
-        MakeLabel(cardBg, "背景透明", 18, 210, 8.8f, AtelierTheme.Ink);
-        var opValLabel = MakeLabel(cardBg, p.BackgroundPercent + "%", 316, 210, 8.8f, AtelierTheme.Accent);
-        var opSlider = new AtelierSlider(0, 100, p.BackgroundPercent) { Bounds = new Rectangle(88, 206, 222, 24) };
+        MakeLabel(cardBg, "背景透明", 18, 188, 8.8f, AtelierTheme.Ink);
+        var opValLabel = MakeLabel(cardBg, p.BackgroundPercent + "%", 316, 188, 8.8f, AtelierTheme.Accent);
+        var opSlider = new AtelierSlider(0, 100, p.BackgroundPercent) { Bounds = new Rectangle(88, 184, 222, 24) };
         opSlider.ValueChanged += delegate(int v) { p.BackgroundPercent = v; opValLabel.Text = v + "%"; ApplyStyle(); Save(); };
         cardBg.Controls.Add(opSlider);
 
-        AddColorSection(cardBg, "背景颜色", 240, false, f);
+        AddColorSection(cardBg, "背景颜色", 220, false, f);
 
         // 右栏：行为与细节
         MakeLabel(cardOpts, "显示细节与交互", 18, 12, 9.2f, AtelierTheme.Muted);
@@ -3506,8 +3456,8 @@ public class DeskClock : Form {
         cardOpts.Controls.Add(startupTog);
         addOpt("启动时驻留后台", p.StartInBackground, delegate(bool b) { p.StartInBackground = b; Save(); });
 
-        MakeLabel(cardOpts, "右键钟面呼出控制中心 · 托盘图标可隐藏/显示", 18, 492, 8f, AtelierTheme.Subtle);
-        MakeLabel(cardOpts, "穿透时悬停钟面右上角 ··· 呼出 · 拖动边缘缩放", 18, 511, 8f, AtelierTheme.Subtle);
+        MakeLabel(cardOpts, "右键呼出控制中心 · 托盘可隐藏/显示", 18, 492, 8f, AtelierTheme.Subtle);
+        MakeLabel(cardOpts, "穿透时悬停右上角 ··· · 拖动边缘缩放", 18, 511, 8f, AtelierTheme.Subtle);
 
         // --------------------------------------------------------------------
         // 页 2：正计时（微秒实时表盘 + 时间节点记次列表）
@@ -3706,9 +3656,9 @@ public class DeskClock : Form {
             motDrop.SelectedIndexChanged += delegate(int v) { if (hourly) p.HourMotion = v; else p.AlarmMotion = v; Save(); };
             card.Controls.Add(motDrop);
 
-            MakeLabel(card, "全屏光影特效（点开可视化画廊）", 22, baseY + 74, 8.8f, AtelierTheme.Muted);
+            MakeLabel(card, "全屏光影", 22, baseY + 74, 8.8f, AtelierTheme.Muted);
             var effDrop = new AtelierVisualPicker(screenEffects, hourly ? p.HourScreenEffect : p.AlarmScreenEffect, 5,
-                (hourly ? "整点报时" : "闹钟与倒计时") + " · 全屏光影画廊（28 款）", true,
+                (hourly ? "整点报时" : "闹钟与倒计时") + " · 全屏光影", true,
                 delegate(int idx, Graphics g, Rectangle r) {
                     var thumb = ScreenEffect.GetThumbnail(idx, r.Width, r.Height);
                     g.DrawImage(thumb, r);
@@ -3728,7 +3678,7 @@ public class DeskClock : Form {
             };
             card.Controls.Add(prevBtn);
         }
-        MakeLabel(pgAnim, "点击上方选框即可打开可视化网格画廊浏览全部 28 款光影缩略图，选中即刻实时预览（鼠标完全穿透）。", 4, 376, 8.5f, AtelierTheme.Subtle);
+        MakeLabel(pgAnim, "点击选框浏览光影效果，选中后即可预览（播放时鼠标穿透）。", 4, 376, 8.5f, AtelierTheme.Subtle);
 
         // --------------------------------------------------------------------
         // 页 6：校时
@@ -3761,7 +3711,7 @@ public class DeskClock : Form {
         syncNowBtn.Click += delegate { SyncTime(); };
         syncCard.Controls.Add(syncNowBtn);
 
-        MakeLabel(pgSync, "启动时自动连接 NTP 标准时间源校准，此后每 30 分钟后台静默校时一次。", 4, 264, 8.5f, AtelierTheme.Subtle);
+        MakeLabel(pgSync, "启动时自动校准，每 30 分钟同步一次。", 4, 264, 8.5f, AtelierTheme.Subtle);
 
         select(mode);
         f.KeyPreview = true;
@@ -3776,7 +3726,7 @@ public class DeskClock : Form {
         Point finalPos = PanelPosition(anchor, f.Size, area, Math.Max(10, (int)(12 * WindowScale())));
         f.FormClosed += delegate {
             lastPanelClosed = DateTime.UtcNow;
-            panel = null; patPickerRef = null; timeFontPickerRef = null; dateFontPickerRef = null; alarmCards = null; lapPanel = null;
+            panel = null; patPickerRef = null; timeFontPickerRef = null; alarmCards = null; lapPanel = null;
             syncTitleLabel = null; syncDetailLabel = null; syncDotPanel = null;
         };
         panel = f;

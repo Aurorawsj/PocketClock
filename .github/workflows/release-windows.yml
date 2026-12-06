@@ -62,7 +62,7 @@ jobs:
             - **适用系统**：Windows 10 / Windows 11
             - **V1.2 更新内容**：
               - **浅色极简品牌图标**：通透瓷白 + 冰川钴蓝 + 深石墨极简表盘图标，统一 EXE 文件、窗体与系统托盘视觉。
-              - **可视化画廊选择器**：时间字体（12 款精选展示字体）、日期字体（8 款精选）、底纹质感（16 款）与全屏光影（28 款）全部升级为带真实缩略图的网格画廊弹窗，支持点选即时预览。
+              - **可视化画廊选择器**：时间字体（12 款精选）、底纹质感（16 款）与全屏光影（28 款）全部升级为简约网格画廊弹窗，支持点选即时预览；日期字体自动随数字字体风格适配，无需单独配置。
               - **托盘后台驻留**：支持隐藏至系统托盘并在后台持续运行（不占任务栏、可选「启动时驻留后台」），闹钟/倒计时/全屏提醒照常触发。
               - **16 款工艺底纹**：新增巴黎钉纹、太阳放射纹、蜂巢晶格、磨砂微粒、鱼鳞珍珠纹、几何人字纹、极光玻璃渐变、黑胶同心纹。
               - **28 款高雅全屏光影**：收敛刺眼浮夸霓虹感，全面重塑为清冷高级光影，并新增 10 款新特效（环屏呼吸光、落金纸屑、光脉律动、钟摆光影、四角流辉、琴键微光、暖阳浮尘、几何光轮、晨光掠影、星芒聚散）。
@@ -75,7 +75,7 @@ jobs:
             - **Executable**: **`PocketClock-Windows-${{ github.ref_name }}.exe`** (~192 KB standalone portable binary — double-click to run directly, zero dependencies; also available in the repository root)
             - **What's New in V1.2**:
               - **Light Minimalist Brand Icon**: Porcelain white & glacier cobalt dial icon embedded consistently into EXE, windows, and tray icon.
-              - **Visual Thumbnail Galleries**: WYSIWYG grid pickers with instant preview for 12 curated time fonts, 8 date fonts, 16 surface patterns, and 28 full-screen effects.
+              - **Visual Thumbnail Galleries & Auto-Paired Dates**: WYSIWYG grid pickers with instant preview for 12 curated time fonts, 16 surface patterns, and 28 full-screen effects; date typography automatically adapts to match the numeral style.
               - **Background Tray Residence**: Hide cleanly to the system tray (optional *Launch in Background*) while alarms, countdowns, and reminders continue running.
               - **16 Surface Textures & 28 Refined Effects**: Upgraded textures and toned-down, crisp high-contrast ambient animations (+10 new V1.2 effects).
               - **Windows Polish**: Disabled accidental title-bar double-click maximize on settings & alarm dialogs.
