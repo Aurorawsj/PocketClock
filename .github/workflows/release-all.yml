@@ -25,8 +25,11 @@ jobs:
           if (-not (Test-Path $csc)) {
             $csc = "$env:WINDIR\Microsoft.NET\Framework\v4.0.30319\csc.exe"
           }
+          $src = (Get-Item *.cs | Select-Object -First 1).FullName
           New-Item -ItemType Directory -Force -Path dist | Out-Null
-          & $csc /nologo /target:winexe /optimize+ /utf8output /out:"dist\PocketClock-Windows.exe" "桌面小时钟.cs" /r:System.dll /r:System.Core.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:System.Xml.dll
+          Copy-Item -LiteralPath $src -Destination "dist\PocketClock.cs" -Force
+          & $csc /nologo /target:winexe /optimize+ /utf8output /out:"dist\PocketClock-Windows.exe" "dist\PocketClock.cs" /r:System.dll /r:System.Core.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:System.Xml.dll
+          Remove-Item "dist\PocketClock.cs" -Force -ErrorAction SilentlyContinue
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Upload Windows binary artifact
@@ -80,7 +83,7 @@ jobs:
           path: dist/PocketClock-Android.apk
 
   build-ios:
-    runs-on: macos-14
+    runs-on: macos-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
