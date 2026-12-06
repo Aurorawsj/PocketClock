@@ -2,17 +2,15 @@
 
 # ⏱️ 云边小时钟 · PocketClock
 
-**A minimalist desktop & mobile timepiece, stopwatch, countdown timer & ambient light suite — native apps for Windows (~140 KB single-file C#), Android (`.apk`), iOS / iPadOS (`.ipa`), and Offline Web PWA.**
+**A zero-dependency, ~140 KB single-file C# desktop clock, stopwatch, countdown timer & ambient desktop effects suite for Windows.**
 
 [English](README.md) · [简体中文](README.zh-CN.md)
 
 [![Version](https://img.shields.io/badge/Version-V1.2-0078D6?style=flat-square)](#)
-[![Platform](https://img.shields.io/badge/Platforms-Windows%20%7C%20Android%20%7C%20iOS%20%7C%20iPadOS%20%7C%20PWA-0078D6?style=flat-square)](#)
-[![Language](https://img.shields.io/badge/Stack-C%23%20%7C%20Kotlin%20%7C%20SwiftUI%20%7C%20PWA-239120?style=flat-square)](#)
-[![Size](https://img.shields.io/badge/Windows%20Binary-~140%20KB-16A34A?style=flat-square)](#)
+[![Platform](https://img.shields.io/badge/Platform-Windows%2010%2F11-0078D6?style=flat-square&logo=windows)](#)
+[![Language](https://img.shields.io/badge/C%23-Single%20File-239120?style=flat-square&logo=csharp)](#)
+[![Size](https://img.shields.io/badge/Binary-~140%20KB-16A34A?style=flat-square)](#)
 [![License](https://img.shields.io/badge/License-MIT-blue?style=flat-square)](LICENSE)
-
-[**🌐 Launch Live Web / PWA**](https://aurorawsj.github.io/PocketClock/) · [**📦 Download All Platforms (Releases)**](https://github.com/Aurorawsj/PocketClock/releases)
 
 <br/>
 
@@ -22,14 +20,11 @@
 
 ---
 
-## 📦 Download & Install (Choose by Device)
+## 📦 Download & Install (Windows PC)
 
-| Your Device | Direct Download / Entry | How to Install & Use |
-| :--- | :--- | :--- |
-| **💻 Windows PC**<br/>*(Win10 / Win11)* | [**Download `PocketClock-Windows.exe`**](https://github.com/Aurorawsj/PocketClock/releases/latest/download/PocketClock-Windows.exe)<br/><sub>~140 KB · Portable single binary</sub> | **Double-click to run directly** — no installer, no extra DLLs needed. *(Fixed accidental title-bar double-click maximize in settings dialogs.)* |
-| **🤖 Android Phone / Tablet** | [**Download `PocketClock-Android.apk`**](https://github.com/Aurorawsj/PocketClock/releases/latest/download/PocketClock-Android.apk)<br/><sub>Signed native APK installer</sub> | Download and **tap to install** directly on your phone or tablet (allow "Install from unknown sources" if prompted).<br/>*Zero-install alternative*: Open the [**Live Web PWA**](https://aurorawsj.github.io/PocketClock/) in Chrome → **Add to Home Screen**. |
-| **🍎 iPhone / iPad**<br/>*(iOS / iPadOS)* | **Option 1 (Easiest · No Signing)**:<br/>[**Open Live Safari PWA**](https://aurorawsj.github.io/PocketClock/)<br/><br/>**Option 2 (Native `.ipa`)**:<br/>[**Download `PocketClock-iOS-iPadOS.ipa`**](https://github.com/Aurorawsj/PocketClock/releases/latest/download/PocketClock-iOS-iPadOS.ipa) | **Option 1 (Recommended)**: Open in **Safari** → **Share** → **Add to Home Screen** — launches full-screen offline with screen wake-lock and no Apple certificate required.<br/>**Option 2 (Sideload `.ipa`)**: Unsigned native iOS/iPadOS package; install via **AltStore / Sideloadly / TrollStore**. |
-| **🌐 All Releases** | [**Browse GitHub Releases**](https://github.com/Aurorawsj/PocketClock/releases) | View release notes and all platform assets. |
+- **Direct Download**: [**Download `PocketClock-Windows.exe` (V1.2 · ~140 KB)**](https://github.com/Aurorawsj/PocketClock/releases/latest/download/PocketClock-Windows.exe)
+- **Usage**: Standalone portable binary — **double-click to run directly** on Windows 10 / 11 with zero external DLLs or installer. *(V1.2 disables accidental title-bar double-click maximize on settings & alarm dialogs to preserve crisp scaling.)*
+- **All Releases**: Visit the [**Releases**](https://github.com/Aurorawsj/PocketClock/releases) page for version history.
 
 ---
 
@@ -89,24 +84,9 @@ Pair **6 notification card animations** (*Quiet Rise, Glass Shimmer, Soft Glow P
 
 ---
 
-### 5. Cross-Platform Mobile & Tablet Adaptation (Android · iOS / iPadOS · Web PWA)
-Take **PocketClock** onto your phone or tablet as a bedside / desk stand timepiece:
-- **Responsive Phone & Tablet Layouts**: Automatically scales 7-segment LED digits and craft textures for portrait phones (`iPhone` / `Android`) and landscape tablets (`iPad` / `Android Tablet`).
-- **Touch Control Center & Bottom-Sheet Settings**: Tap anywhere on the dial to summon the 3-mode tile control center, toggle Screen Always-On (native `FLAG_KEEP_SCREEN_ON` / `isIdleTimerDisabled` / Wake Lock), microseconds, themes, alarms, and all **18 full-screen ambient effects**.
-- **Native Bridges + 100% Offline Bundle**: Both Android (Kotlin `WebView` + `PocketClockNative`) and iOS/iPadOS (SwiftUI `WKWebView` + `pocketClock` haptic/wakelock handler) package the complete UI offline inside the binary.
-
-<div align="center">
-<img src="docs/images/mobile-showcase.png" alt="PocketClock Mobile and Tablet Showcase" width="920"/>
-</div>
-
----
-
----
-
 <details>
-<summary><h2>🛠️ For Developers: Build from Source (Windows / Android / iOS)</h2></summary>
+<summary><h2>🛠️ Build from Source (Zero External Dependencies)</h2></summary>
 
-### Windows (Zero External Dependencies)
 Requires only Windows 10 / 11 (uses the built-in .NET Framework 4.x compiler):
 
 ```bat
@@ -118,22 +98,6 @@ build.bat
 Or compile manually in PowerShell / CMD:
 ```powershell
 & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /optimize+ /utf8output /out:桌面小时钟.exe 桌面小时钟.cs /r:System.dll /r:System.Core.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:System.Xml.dll
-```
-
-### Android (`android/`)
-Requires JDK 17 + Gradle 8.7 (or Android Studio):
-```bash
-gradle -p android assembleRelease
-```
-
-### iOS / iPadOS (`ios/`)
-Requires macOS with Xcode & [XcodeGen](https://github.com/yonaskolb/XcodeGen):
-```bash
-cd ios
-xcodegen generate
-open PocketClock.xcodeproj
-# Or CLI unsigned device build:
-xcodebuild -project PocketClock.xcodeproj -scheme PocketClock -configuration Release -sdk iphoneos CODE_SIGNING_ALLOWED=NO build
 ```
 
 </details>

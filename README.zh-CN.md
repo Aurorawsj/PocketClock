@@ -2,17 +2,15 @@
 
 # ⏱️ 云边小时钟 · PocketClock
 
-**轻量极简 · 多端协同 · 高雅双主题桌面立钟、计时器与全屏光影套件（原生支持 Windows ~140 KB 单文件 / Android `.apk` / iOS & iPadOS `.ipa` / 离线 Web PWA）**
+**轻量极简 · 单文件零依赖 · 高雅双主题 Windows 桌面悬浮时钟、计时器与全屏光影套件**
 
 [English](README.md) · [简体中文](README.zh-CN.md)
 
 [![Version](https://img.shields.io/badge/版本-V1.2-0078D6?style=flat-square)](#)
-[![Platform](https://img.shields.io/badge/支持平台-Windows%20%7C%20Android%20%7C%20iOS%20%7C%20iPadOS%20%7C%20PWA-0078D6?style=flat-square)](#)
-[![Language](https://img.shields.io/badge/技术栈-C%23%20%7C%20Kotlin%20%7C%20SwiftUI%20%7C%20PWA-239120?style=flat-square)](#)
-[![Size](https://img.shields.io/badge/Windows%20体积-~140%20KB-16A34A?style=flat-square)](#)
+[![Platform](https://img.shields.io/badge/支持平台-Windows%2010%2F11-0078D6?style=flat-square&logo=windows)](#)
+[![Language](https://img.shields.io/badge/C%23-单文件源码-239120?style=flat-square&logo=csharp)](#)
+[![Size](https://img.shields.io/badge/体积-~140%20KB-16A34A?style=flat-square)](#)
 [![License](https://img.shields.io/badge/License-MIT-blue?style=flat-square)](LICENSE)
-
-[**🌐 在线体验 / 添加至主屏幕 (PWA)**](https://aurorawsj.github.io/PocketClock/) · [**📦 前往 Releases 下载全端安装包**](https://github.com/Aurorawsj/PocketClock/releases)
 
 <br/>
 
@@ -22,16 +20,11 @@
 
 ---
 
-## 📦 下载与安装（请根据设备直接选择）
+## 📦 下载与安装（Windows 电脑版）
 
-> **小白也能一眼看懂**：直接点击下方对应设备的一键下载链接即可获取安装包；若使用苹果手机/平板，最省心的方式是直接在 Safari 添加到主屏幕，完全无需电脑或签名。
-
-| 您的设备 | 安装包 / 入口（点击直链下载） | 怎么安装与使用 |
-| :--- | :--- | :--- |
-| **💻 Windows 电脑**<br/>*(Win10 / Win11)* | [**下载 `PocketClock-Windows.exe`**](https://github.com/Aurorawsj/PocketClock/releases/latest/download/PocketClock-Windows.exe)<br/><sub>约 140 KB · 免安装绿色版</sub> | 下载后**直接双击打开**即可使用（无需安装任何运行库；已修复设置窗体顶栏双击意外全屏的问题）。 |
-| **🤖 安卓手机 / 平板**<br/>*(Android)* | [**下载 `PocketClock-Android.apk`**](https://github.com/Aurorawsj/PocketClock/releases/latest/download/PocketClock-Android.apk)<br/><sub>原生独立安装包（或下方网页版）</sub> | 下载后在手机上**点击安装**（若系统提示「允许安装未知来源应用」，允许即可）。<br/>*免安装替代方案*：手机浏览器打开 [**在线网页版**](https://aurorawsj.github.io/PocketClock/) → 菜单 →「添加到主屏幕」。 |
-| **🍎 苹果手机 / 平板**<br/>*(iPhone / iPad)* | **方式 1（强烈推荐·免签名免电脑）**：<br/>[**用 Safari 打开在线版 (PWA)**](https://aurorawsj.github.io/PocketClock/)<br/><br/>**方式 2（原生包）**：<br/>[**下载 `PocketClock-iOS-iPadOS.ipa`**](https://github.com/Aurorawsj/PocketClock/releases/latest/download/PocketClock-iOS-iPadOS.ipa) | **方式 1（3 秒完成）**：用系统自带 **Safari 浏览器**打开链接 → 点底部「分享 ↑」→「**添加到主屏幕**」，桌面即生成独立图标，全屏、常亮且**断网离线也能用**。<br/>**方式 2（自签安装）**：由于苹果系统安全限制，未签名的 `.ipa` 需通过电脑上的 **AltStore / Sideloadly / 爱思助手** 或设备上的 **巨魔商店（TrollStore）** 安装。 |
-| **🌐 全部安装包历史版本** | [**查看 Releases 发布列表**](https://github.com/Aurorawsj/PocketClock/releases) | 查看所有版本更新日志与全部历史构建包。 |
+- **一键下载安装包**：[**点击下载 `PocketClock-Windows.exe`（V1.2 · 约 140 KB）**](https://github.com/Aurorawsj/PocketClock/releases/latest/download/PocketClock-Windows.exe)
+- **安装说明**：免安装绿色单文件，下载后**直接双击即可运行**，无需任何额外运行库（支持 Windows 10 / 11，V1.2 已禁用设置窗口顶栏双击最大化，避免排版比例异常）。
+- **历史版本**：前往 [**Releases 发布页面**](https://github.com/Aurorawsj/PocketClock/releases) 查看更新记录。
 
 ---
 
@@ -79,44 +72,15 @@
 
 ---
 
-### 5. 跨端手机与平板适配（Android · iOS / iPadOS · 离线 Web PWA）
-将 **云边小时钟** 带到手机与平板桌面立钟 / 床头钟场景：
-- **竖屏手机 & 横屏平板自适应**：自动适配 iPhone、Android 手机竖屏，以及 iPad、Android 平板横屏宽幅表盘与七段数码管缩放。
-- **触控方块控制中心 & 抽屉设置页**：轻触屏幕任意位置即可呼出三联模式与快捷开关方块中心；支持原生防熄屏（`FLAG_KEEP_SCREEN_ON` / `isIdleTimerDisabled` / Wake Lock）、微秒跳动、闹钟管理与全部 **18 款全屏光影特效**。
-- **纯本地离线运行**：Android（Kotlin 原生 `WebView` + `PocketClockNative`）与 iOS / iPadOS（SwiftUI `WKWebView` + `pocketClock` 触觉反馈/常亮桥接）均完整内置离线前端包，断网秒开。
-
-<div align="center">
-<img src="docs/images/mobile-showcase.png" alt="PocketClock 手机与平板全端适配展示" width="920"/>
-</div>
-
----
-
----
-
 <details>
-<summary><h2>🛠️ 开发者专区：从源码自行编译（Windows / Android / iOS）</h2></summary>
+<summary><h2>🛠️ 从源码编译（Windows 零依赖一键编译）</h2></summary>
 
-### Windows 端一键编译（零外部依赖）
 无需安装 Visual Studio 或 .NET SDK，Windows 10 / 11 开箱即编：
 
 ```bat
 git clone https://github.com/Aurorawsj/PocketClock.git
 cd PocketClock
 build.bat
-```
-
-### Android 端编译（`android/`）
-需要 JDK 17 与 Gradle 8.7（或直接使用 Android Studio 打开 `android/` 目录）：
-```bash
-gradle -p android assembleRelease
-```
-
-### iOS / iPadOS 端编译（`ios/`）
-需要 macOS、Xcode 与 [XcodeGen](https://github.com/yonaskolb/XcodeGen)：
-```bash
-cd ios
-xcodegen generate
-open PocketClock.xcodeproj
 ```
 
 </details>
