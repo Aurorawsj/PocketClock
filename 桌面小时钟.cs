@@ -62,6 +62,7 @@ public class Preferences {
     public int DateOffsetX;
     public int DateOffsetY;
     public int DefaultDuration = 1500;
+    public bool StartInBackground;
 }
 
 // ============================================================================
@@ -321,6 +322,13 @@ static class UiDraw {
                     g.DrawLine(pen, cx + (float)Math.Cos(ang) * r * 0.58f, cy + (float)Math.Sin(ang) * r * 0.58f,
                         cx + (float)Math.Cos(ang) * r * 0.88f, cy + (float)Math.Sin(ang) * r * 0.88f);
                 }
+            } else if (kind == "tray") {
+                g.DrawLine(pen, cx - r * 0.82f, cy + r * 0.35f, cx - r * 0.82f, cy + r * 0.72f);
+                g.DrawLine(pen, cx - r * 0.82f, cy + r * 0.72f, cx + r * 0.82f, cy + r * 0.72f);
+                g.DrawLine(pen, cx + r * 0.82f, cy + r * 0.72f, cx + r * 0.82f, cy + r * 0.35f);
+                g.DrawLine(pen, cx, cy - r * 0.82f, cx, cy + r * 0.32f);
+                g.DrawLine(pen, cx - r * 0.42f, cy - r * 0.08f, cx, cy + r * 0.34f);
+                g.DrawLine(pen, cx + r * 0.42f, cy - r * 0.08f, cx, cy + r * 0.34f);
             }
         }
     }
@@ -1628,7 +1636,8 @@ public class DeskClock : Form {
     NotifyIcon tray;
     MenuTab menuTab;
     Icon trayBadge;
-    bool closing;
+    bool closing, hiddenToTray, hideTipShown;
+    ToolStripMenuItem trayToggleHideItem;
     AlarmCardList alarmCards;
     LapListPanel lapPanel;
     Label alarmCountLabel;
@@ -1643,7 +1652,10 @@ public class DeskClock : Form {
         "微风花瓣", "散景萤火", "天体月晕", "光尘随行",
         "盛典烟花", "霓虹丝带", "水墨晕染", "初雪纷飞",
         "星云脉冲", "蒲公英絮", "浮光气泡", "棱镜光束",
-        "矩阵星雨", "蝶影翩跹"
+        "矩阵星雨", "蝶影翩跹",
+        "能量冲击波", "彩带礼花雨", "霓虹心电波", "赛博雷达扫",
+        "雷霆电弧幕", "跃动音浪柱", "炽焰火星雨", "绚彩万花筒",
+        "彩虹光浪扫", "星际跃迁速"
     };
 
     DateTime Now { get { return anchorUtc == DateTime.MinValue ? DateTime.Now : (anchorUtc + (elapsed.Elapsed - anchorAt)).ToLocalTime(); } }
@@ -1704,7 +1716,7 @@ public class DeskClock : Form {
             p.Migrated = true; p.Alarm = false;
         }
         p.BackgroundPercent = Math.Max(0, Math.Min(100, p.BackgroundPercent));
-        p.Pattern = Math.Max(0, Math.Min(7, p.Pattern));
+        p.Pattern = Math.Max(0, Math.Min(15, p.Pattern));
         p.AlarmMotion = Math.Max(0, Math.Min(motions.Length - 1, p.AlarmMotion));
         p.HourMotion = Math.Max(0, Math.Min(motions.Length - 1, p.HourMotion));
         p.AlarmScreenEffect = Math.Max(0, Math.Min(screenEffects.Length - 1, p.AlarmScreenEffect));
@@ -1728,7 +1740,8 @@ public class DeskClock : Form {
         p.Duration = Math.Max(1, Math.Min(359999, p.Duration));
         remaining = TimeSpan.FromSeconds(p.Duration);
 
-        Text = "云边小时钟"; FormBorderStyle = FormBorderStyle.None; DoubleBuffered = true;
+        Text = "云边小时钟"; FormBorderStyle = FormBorderStyle.None; DoubleBuffered = true; ShowInTaskbar = false;
+        Icon = trayBadge = CreateAppIcon();
         StartPosition = FormStartPosition.Manual;
         ApplyStyle();
         var area = Screen.PrimaryScreen.WorkingArea;
@@ -1736,8 +1749,8 @@ public class DeskClock : Form {
         FitScreen();
         ticker.Interval = 200; ticker.Tick += delegate { UpdateClock(); }; ticker.Start();
         FormClosing += delegate { closing = true; notices.Clear(); if (panel != null && !panel.IsDisposed) panel.CloseImmediate(); p.X = full ? floating.X : Left; p.Y = full ? floating.Y : Top; Save(); ticker.Stop(); };
-        Shown += delegate { InitTray(); ApplyStyle(); SyncTime(); };
-        FormClosed += delegate { ticker.Dispose(); if (tray != null) { tray.Visible = false; tray.ContextMenuStrip.Dispose(); tray.Dispose(); trayBadge.Dispose(); } };
+        Shown += delegate { InitTray(); ApplyStyle(); SyncTime(); if (p.StartInBackground) HideToBackground(false); };
+        FormClosed += delegate { ticker.Dispose(); if (tray != null) { tray.Visible = false; tray.ContextMenuStrip.Dispose(); tray.Dispose(); } if (trayBadge != null) { trayBadge.Dispose(); trayBadge = null; } };
     }
 
     void FitScreen() {
@@ -1802,25 +1815,90 @@ public class DeskClock : Form {
         if (!IsDisposed) UpdateClock();
     }
 
+    internal static Icon CreateAppIcon() {
+        using (var badge = new Bitmap(32, 32, PixelFormat.Format32bppArgb))
+        using (var g = Graphics.FromImage(badge)) {
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            g.Clear(Color.Transparent);
+            using (var gp = new GraphicsPath()) {
+                float d = 14f;
+                gp.AddArc(1.5f, 1.5f, d, d, 180, 90);
+                gp.AddArc(30.5f - d, 1.5f, d, d, 270, 90);
+                gp.AddArc(30.5f - d, 30.5f - d, d, d, 0, 90);
+                gp.AddArc(1.5f, 30.5f - d, d, d, 90, 90);
+                gp.CloseFigure();
+                using (var bg = new LinearGradientBrush(new PointF(1.5f, 1.5f), new PointF(30.5f, 30.5f), Color.FromArgb(17, 21, 30), Color.FromArgb(30, 38, 54)))
+                    g.FillPath(bg, gp);
+                using (var rim = new Pen(Color.FromArgb(145, 198, 214, 240), 1f))
+                    g.DrawPath(rim, gp);
+            }
+            using (var glow = new Pen(Color.FromArgb(65, 88, 180, 255), 3f))
+                g.DrawEllipse(glow, 6.5f, 6.5f, 19f, 19f);
+            using (var ring = new Pen(Color.FromArgb(88, 180, 255), 2f))
+                g.DrawEllipse(ring, 6.5f, 6.5f, 19f, 19f);
+            using (var hand = new Pen(Color.FromArgb(245, 248, 255), 2f) { StartCap = LineCap.Round, EndCap = LineCap.Round }) {
+                g.DrawLine(hand, 16f, 16f, 12f, 13.7f);
+                g.DrawLine(hand, 16f, 16f, 21.5f, 12.8f);
+            }
+            using (var dot = new SolidBrush(Color.FromArgb(88, 180, 255)))
+                g.FillEllipse(dot, 14.4f, 14.4f, 3.2f, 3.2f);
+            IntPtr icon = badge.GetHicon();
+            try { using (var original = Icon.FromHandle(icon)) return (Icon)original.Clone(); }
+            finally { DestroyIcon(icon); }
+        }
+    }
+
+    void UpdateTrayHideLabel() {
+        if (trayToggleHideItem != null) trayToggleHideItem.Text = hiddenToTray ? "显示桌面钟面" : "隐藏到后台";
+    }
+
+    void HideToBackground(bool showTip = true) {
+        if (full) ToggleFull();
+        if (menuTab != null && menuTab.Visible) menuTab.Hide();
+        if (panel != null && !panel.IsDisposed) panel.CloseImmediate();
+        hiddenToTray = true;
+        Hide();
+        UpdateTrayHideLabel();
+        if (showTip && !hideTipShown && tray != null) {
+            hideTipShown = true;
+            tray.ShowBalloonTip(2400, "云边小时钟", "已隐藏至系统托盘并驻留后台，闹钟、倒计时与全屏提醒照常运行。", ToolTipIcon.Info);
+        }
+    }
+
+    void ShowFromBackground() {
+        hiddenToTray = false;
+        Show();
+        FitScreen();
+        ApplyStyle();
+        Activate();
+        UpdateTrayHideLabel();
+    }
+
+    void ToggleBackground() {
+        if (hiddenToTray || !Visible) ShowFromBackground();
+        else HideToBackground(false);
+    }
+
     void InitTray() {
         if (tray != null) return;
         AtelierTheme.Apply(p.InterfaceTheme);
         var menu = new ContextMenuStrip { Renderer = new AtelierMenuRenderer(), ShowImageMargin = true };
+        trayToggleHideItem = new ToolStripMenuItem(hiddenToTray ? "显示桌面钟面" : "隐藏到后台", null, delegate { ToggleBackground(); });
+        menu.Items.Add(trayToggleHideItem);
         menu.Items.Add("打开时钟设置", null, delegate { OpenPanel(); });
-        menu.Items.Add("恢复鼠标操作", null, delegate { p.Pass = false; p.Locked = false; if (panel != null) panel.CloseImmediate(); ApplyStyle(); Save(); OpenPanel(); });
+        menu.Items.Add("恢复鼠标操作", null, delegate { p.Pass = false; p.Locked = false; if (panel != null) panel.CloseImmediate(); ShowFromBackground(); OpenPanel(); });
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add("退出云边小时钟", null, delegate { Close(); });
-        using (var badge = new Bitmap(32, 32)) using (var g = Graphics.FromImage(badge)) using (var outline = new Pen(Color.FromArgb(130, 185, 255), 2.6f)) {
-            g.SmoothingMode = SmoothingMode.AntiAlias;
-            using (var bg = new SolidBrush(Color.FromArgb(17, 19, 24))) g.FillEllipse(bg, 2, 2, 27, 27);
-            g.DrawEllipse(outline, 2, 2, 27, 27);
-            g.DrawLines(outline, new[] { new Point(16, 8), new Point(16, 16), new Point(22, 19) });
-            IntPtr icon = badge.GetHicon();
-            try { using (var original = Icon.FromHandle(icon)) trayBadge = (Icon)original.Clone(); }
-            finally { DestroyIcon(icon); }
-        }
-        tray = new NotifyIcon { Text = "云边小时钟", Icon = trayBadge, ContextMenuStrip = menu, Visible = true };
-        tray.MouseClick += delegate(object o, MouseEventArgs e) { if (e.Button == MouseButtons.Left) OpenPanel(); };
+        if (trayBadge == null) trayBadge = CreateAppIcon();
+        tray = new NotifyIcon { Text = "云边小时钟 · PocketClock", Icon = trayBadge, ContextMenuStrip = menu, Visible = true };
+        tray.MouseClick += delegate(object o, MouseEventArgs e) {
+            if (e.Button != MouseButtons.Left) return;
+            if (hiddenToTray || !Visible) ShowFromBackground();
+            else OpenPanel();
+        };
+        tray.MouseDoubleClick += delegate(object o, MouseEventArgs e) {
+            if (e.Button == MouseButtons.Left) ToggleBackground();
+        };
     }
 
     static string FormatDurationBadge(int seconds) {
@@ -1965,16 +2043,21 @@ public class DeskClock : Form {
         int sep2Y = togY2 + togH + (int)Math.Round(7 * s);
         list.Add(new ControlTile { Kind = TileKind.Separator, Bounds = new Rectangle(pad, sep2Y, innerW, (int)Math.Round(3 * s)) });
 
-        // 区域 D：底部双栏操作条
+        // 区域 D：底部三联操作条（设置 / 后台 / 退出）
         int footY = sep2Y + (int)Math.Round(9 * s);
-        int setW = colW * 2 + gap;
+        int footW = (innerW - gap * 2) / 3;
         list.Add(new ControlTile {
-            Kind = TileKind.FooterTile, Bounds = new Rectangle(pad, footY, setW, footH),
-            Text = "打开设置", IconKind = "gear", KeepOpen = false,
+            Kind = TileKind.FooterTile, Bounds = new Rectangle(pad, footY, footW, footH),
+            Text = "设置", IconKind = "gear", KeepOpen = false,
             Click = delegate { OpenPanel(); }
         });
         list.Add(new ControlTile {
-            Kind = TileKind.FooterTile, Bounds = new Rectangle(pad + setW + gap, footY, colW, footH),
+            Kind = TileKind.FooterTile, Bounds = new Rectangle(pad + footW + gap, footY, footW, footH),
+            Text = "后台", IconKind = "tray", KeepOpen = false,
+            Click = delegate { HideToBackground(); }
+        });
+        list.Add(new ControlTile {
+            Kind = TileKind.FooterTile, Bounds = new Rectangle(pad + (footW + gap) * 2, footY, innerW - (footW + gap) * 2, footH),
             Text = "退出", IconKind = "power", IsDanger = true, KeepOpen = false,
             Click = delegate { Close(); }
         });
@@ -2249,6 +2332,110 @@ public class DeskClock : Form {
                     SurroundColors = new[] { Color.FromArgb(0, fg) }
                 }) g.FillRectangle(pgb, ClientRectangle);
             }
+        } else if (p.Pattern == 8) {
+            // 巴黎钉纹：高级机械表盘立体交叉微锥格
+            int s = Math.Max(8, (int)(10 * WindowScale()));
+            using (var tile = new Bitmap(s, s)) using (var tg = Graphics.FromImage(tile))
+            using (var hi = new Pen(Color.FromArgb((int)(alpha * 0.24), tint), 1f))
+            using (var lo = new Pen(Color.FromArgb((int)(alpha * 0.12), fg), 1f)) {
+                tg.SmoothingMode = SmoothingMode.AntiAlias;
+                tg.DrawLine(hi, 0, 0, s, s);
+                tg.DrawLine(hi, s, 0, 0, s);
+                tg.DrawLine(lo, s / 2f, 0, s / 2f, s);
+                using (var tb = new TextureBrush(tile)) g.FillRectangle(tb, ClientRectangle);
+            }
+        } else if (p.Pattern == 9) {
+            // 太阳放射纹：中心辐射金属光影扇面
+            float cx = ClientSize.Width / 2f, cy = ClientSize.Height / 2f;
+            float rad = (float)Math.Sqrt(cx * cx + cy * cy) + 8f;
+            int rays = 24;
+            for (int i = 0; i < rays; i++) {
+                double a0 = i * (Math.PI * 2.0 / rays);
+                double a1 = a0 + Math.PI / (rays * 1.15);
+                var pts = new PointF[] {
+                    new PointF(cx, cy),
+                    new PointF(cx + (float)Math.Cos(a0) * rad, cy + (float)Math.Sin(a0) * rad),
+                    new PointF(cx + (float)Math.Cos(a1) * rad, cy + (float)Math.Sin(a1) * rad)
+                };
+                int ra = i % 2 == 0 ? (int)(alpha * 0.13) : (int)(alpha * 0.05);
+                using (var br = new SolidBrush(Color.FromArgb(ra, i % 2 == 0 ? tint : fg))) g.FillPolygon(br, pts);
+            }
+        } else if (p.Pattern == 10) {
+            // 蜂巢晶格：六边形精密蜂窝纹理
+            float r = Math.Max(7f, 9f * WindowScale());
+            int tw = Math.Max(8, (int)Math.Round(r * 3f));
+            int th = Math.Max(8, (int)Math.Round(r * 1.732f));
+            using (var tile = new Bitmap(tw, th)) using (var tg = Graphics.FromImage(tile))
+            using (var pen = new Pen(Color.FromArgb((int)(alpha * 0.22), tint), 1f)) {
+                tg.SmoothingMode = SmoothingMode.AntiAlias;
+                float hx = tw / 3f, hy = th / 2f;
+                tg.DrawLine(pen, 0, hy, hx * 0.5f, 0);
+                tg.DrawLine(pen, hx * 0.5f, 0, hx * 1.5f, 0);
+                tg.DrawLine(pen, hx * 1.5f, 0, hx * 2f, hy);
+                tg.DrawLine(pen, hx * 2f, hy, tw, hy);
+                tg.DrawLine(pen, 0, hy, hx * 0.5f, th);
+                tg.DrawLine(pen, hx * 1.5f, th, hx * 2f, hy);
+                using (var tb = new TextureBrush(tile)) g.FillRectangle(tb, ClientRectangle);
+            }
+        } else if (p.Pattern == 11) {
+            // 磨砂微粒：细腻喷砂哑光颗粒感
+            int s = 32;
+            using (var tile = new Bitmap(s, s)) using (var tg = Graphics.FromImage(tile)) {
+                for (int i = 0; i < 64; i++) {
+                    int px = (i * 17 + 5) % s;
+                    int py = (i * 29 + 11) % s;
+                    int pa = (int)(alpha * (0.10 + (i % 4) * 0.05));
+                    using (var br = new SolidBrush(Color.FromArgb(pa, i % 3 == 0 ? fg : tint)))
+                        tg.FillRectangle(br, px, py, 1.5f, 1.5f);
+                }
+                using (var tb = new TextureBrush(tile)) g.FillRectangle(tb, ClientRectangle);
+            }
+        } else if (p.Pattern == 12) {
+            // 鱼鳞珍珠纹：腕表机芯经典 Perlage 重叠圆弧打磨纹
+            int s = Math.Max(14, (int)(18 * WindowScale()));
+            using (var tile = new Bitmap(s, s)) using (var tg = Graphics.FromImage(tile))
+            using (var pen = new Pen(Color.FromArgb((int)(alpha * 0.20), tint), 1f)) {
+                tg.SmoothingMode = SmoothingMode.AntiAlias;
+                float hs = s / 2f;
+                tg.DrawEllipse(pen, 0, 0, s, s);
+                tg.DrawEllipse(pen, -hs, -hs, s, s);
+                tg.DrawEllipse(pen, hs, -hs, s, s);
+                tg.DrawEllipse(pen, -hs, hs, s, s);
+                tg.DrawEllipse(pen, hs, hs, s, s);
+                using (var tb = new TextureBrush(tile)) g.FillRectangle(tb, ClientRectangle);
+            }
+        } else if (p.Pattern == 13) {
+            // 几何人字纹：现代建筑感 V 字折线编织纹理
+            int s = Math.Max(10, (int)(14 * WindowScale()));
+            using (var tile = new Bitmap(s, s)) using (var tg = Graphics.FromImage(tile))
+            using (var pen = new Pen(Color.FromArgb((int)(alpha * 0.22), tint), 1.3f)) {
+                tg.SmoothingMode = SmoothingMode.AntiAlias;
+                tg.DrawLine(pen, 0, s * 0.7f, s * 0.5f, s * 0.2f);
+                tg.DrawLine(pen, s * 0.5f, s * 0.2f, s, s * 0.7f);
+                using (var tb = new TextureBrush(tile)) g.FillRectangle(tb, ClientRectangle);
+            }
+        } else if (p.Pattern == 14) {
+            // 极光玻璃渐变：通透双色斜向极光棱镜反光
+            Color c2 = Color.FromArgb((int)(alpha * 0.26), 90, 195, 255);
+            Color c1 = Color.FromArgb((int)(alpha * 0.22), fg);
+            using (var b = new LinearGradientBrush(ClientRectangle, c1, c2, 135f))
+                g.FillRectangle(b, ClientRectangle);
+            using (var edge = new LinearGradientBrush(new PointF(0, 0), new PointF(ClientSize.Width, 0), Color.Transparent, Color.FromArgb((int)(alpha * 0.34), Color.White))) {
+                edge.SetBlendTriangularShape(0.35f);
+                g.FillRectangle(edge, 0, 0, ClientSize.Width, Math.Max(2f, ClientSize.Height * 0.06f));
+            }
+        } else if (p.Pattern == 15) {
+            // 黑胶同心纹：自表盘中心逐圈荡开的细密同心唱片槽纹
+            float cx = ClientSize.Width / 2f, cy = ClientSize.Height / 2f;
+            float maxR = (float)Math.Sqrt(cx * cx + cy * cy);
+            float step = Math.Max(3.5f, 4.5f * WindowScale());
+            using (var pen = new Pen(Color.FromArgb((int)(alpha * 0.17), tint), 1f)) {
+                for (float r = step; r <= maxR; r += step) g.DrawEllipse(pen, cx - r, cy - r, r * 2f, r * 2f);
+            }
+            using (var sheen = new LinearGradientBrush(ClientRectangle, Color.Transparent, Color.FromArgb((int)(alpha * 0.14), Color.White), 35f)) {
+                sheen.SetBlendTriangularShape(0.5f);
+                g.FillRectangle(sheen, ClientRectangle);
+            }
         }
 
         // 钟面细腻玻璃内边框
@@ -2462,18 +2649,18 @@ public class DeskClock : Form {
             int motion = hourly ? p.HourMotion : p.AlarmMotion;
             var card = new ReminderCard(title, message, motion, hourly || preview);
             notice = card; showingPreview = preview;
-            var a = Screen.FromControl(this).WorkingArea;
+            var a = Visible ? Screen.FromControl(this).WorkingArea : Screen.FromPoint(Location).WorkingArea;
             card.Place(a, WindowScale());
             int effect = hourly ? p.HourScreenEffect : p.AlarmScreenEffect;
-            var originCenter = new Point(Left + Width / 2, Top + Height / 2);
+            var originCenter = Visible ? new Point(Left + Width / 2, Top + Height / 2) : new Point(a.Left + a.Width / 2, a.Top + a.Height / 2);
             var overlay = effect == 0 ? null : new ScreenEffect(effect, a, originCenter);
-            if (overlay != null) overlay.Show(this);
+            if (overlay != null) { if (Visible) overlay.Show(this); else overlay.Show(); }
             card.FormClosed += delegate {
                 if (overlay != null && !overlay.IsDisposed) overlay.Close();
                 notice = null; showingPreview = false;
                 if (!closing && !Disposing && !IsDisposed && notices.Count > 0) notices.Dequeue()();
             };
-            card.Show(this);
+            if (Visible) card.Show(this); else card.Show();
             if (!preview && p.Sound) SystemSounds.Exclamation.Play();
         };
         if (notice == null) show(); else if (!hourly && !preview) notices.Enqueue(show);
@@ -2630,7 +2817,7 @@ public class DeskClock : Form {
             "精准微秒级计时表盘与时间节点记录",
             "设定专注时段，到时轻柔唤醒",
             "管理日常与单次提醒闹钟",
-            "选择玻璃质感提示卡与 18 款全屏光影",
+            "选择玻璃质感提示卡与 28 款全屏光影",
             "自动与标准网络时间源保持精准同步"
         };
         string[] icons = { "display", "stopwatch", "timer", "alarm", "sparkle", "sync" };
@@ -2662,6 +2849,15 @@ public class DeskClock : Form {
         }
 
         // 侧栏底部快捷操作
+        var hideBtn = new AtelierButton {
+            Variant = ButtonVariant.Secondary, IconKind = "tray",
+            Text = "驻留后台",
+            Bounds = new Rectangle(14, 506, 140, 34), Radius = 8f,
+            Font = new Font("Microsoft YaHei UI", 8.8f)
+        };
+        hideBtn.Click += delegate { HideToBackground(); };
+        rail.Controls.Add(hideBtn);
+
         var fullBtn = new AtelierButton {
             Variant = ButtonVariant.Secondary, IconKind = "fullscreen",
             Text = full ? "退出全屏" : "全屏 F11",
@@ -2808,7 +3004,10 @@ public class DeskClock : Form {
         };
 
         MakeLabel(cardBg, "底纹质感", 18, 174, 8.8f, AtelierTheme.Ink);
-        var patDrop = new AtelierDropdown(new[] { "纯色", "丝缎光泽", "波点阵列", "精工网格", "碳纤斜纹", "拉丝金属", "日内瓦波纹", "径向光晕" }, p.Pattern) {
+        var patDrop = new AtelierDropdown(new[] {
+            "纯色", "丝缎光泽", "波点阵列", "精工网格", "碳纤斜纹", "拉丝金属", "日内瓦波纹", "径向光晕",
+            "巴黎钉纹", "太阳放射纹", "蜂巢晶格", "磨砂微粒", "鱼鳞珍珠纹", "几何人字纹", "极光玻璃渐变", "黑胶同心纹"
+        }, p.Pattern) {
             Bounds = new Rectangle(102, 168, 250, 28)
         };
         patDrop.SelectedIndexChanged += delegate(int v) { p.Pattern = v; RefreshDial(); Save(); };
@@ -2830,14 +3029,14 @@ public class DeskClock : Form {
         wkSeg.SelectedIndexChanged += delegate(int i) { p.Weekday = i; if (i != 0 && minimalTog != null) minimalTog.Checked = false; ApplyStyle(); Save(); };
         cardOpts.Controls.Add(wkSeg);
 
-        int ty = 78, tStep = 34;
-        minimalTog = new AtelierToggle { Text = "仅显示时间", Checked = p.Minimal, Bounds = new Rectangle(18, ty, 278, 28) };
+        int ty = 74, tStep = 31;
+        minimalTog = new AtelierToggle { Text = "仅显示时间", Checked = p.Minimal, Bounds = new Rectangle(18, ty, 278, 27) };
         minimalTog.CheckedChanged += delegate(bool b) { p.Minimal = b; ApplyStyle(); if (!full) FitScreen(); Save(); };
         cardOpts.Controls.Add(minimalTog);
 
         Action<string, bool, Action<bool>> addOpt = delegate(string label, bool val, Action<bool> cb) {
             ty += tStep;
-            var t = new AtelierToggle { Text = label, Checked = val, Bounds = new Rectangle(18, ty, 278, 28) };
+            var t = new AtelierToggle { Text = label, Checked = val, Bounds = new Rectangle(18, ty, 278, 27) };
             t.CheckedChanged += cb;
             cardOpts.Controls.Add(t);
         };
@@ -2853,7 +3052,7 @@ public class DeskClock : Form {
         AtelierToggle startupTog = null;
         bool revertingStartup = false;
         ty += tStep;
-        startupTog = new AtelierToggle { Text = "开机自动启动", Checked = StartupHelper.IsEnabled(), Bounds = new Rectangle(18, ty, 278, 28) };
+        startupTog = new AtelierToggle { Text = "开机自动启动", Checked = StartupHelper.IsEnabled(), Bounds = new Rectangle(18, ty, 278, 27) };
         startupTog.CheckedChanged += delegate(bool b) {
             if (revertingStartup) return;
             if (!StartupHelper.SetEnabled(b)) {
@@ -2863,9 +3062,10 @@ public class DeskClock : Form {
             }
         };
         cardOpts.Controls.Add(startupTog);
+        addOpt("启动时驻留后台", p.StartInBackground, delegate(bool b) { p.StartInBackground = b; Save(); });
 
-        MakeLabel(cardOpts, "右键点击桌面钟面呼出方块快捷控制中心", 18, 486, 8f, AtelierTheme.Subtle);
-        MakeLabel(cardOpts, "穿透时悬停钟面右上角 ··· 呼出 · 拖动边缘缩放", 18, 506, 8f, AtelierTheme.Subtle);
+        MakeLabel(cardOpts, "右键钟面呼出控制中心 · 托盘图标可隐藏/显示", 18, 492, 8f, AtelierTheme.Subtle);
+        MakeLabel(cardOpts, "穿透时悬停钟面右上角 ··· 呼出 · 拖动边缘缩放", 18, 511, 8f, AtelierTheme.Subtle);
 
         // --------------------------------------------------------------------
         // 页 2：正计时（微秒实时表盘 + 时间节点记次列表）
@@ -3064,7 +3264,7 @@ public class DeskClock : Form {
             motDrop.SelectedIndexChanged += delegate(int v) { if (hourly) p.HourMotion = v; else p.AlarmMotion = v; Save(); };
             card.Controls.Add(motDrop);
 
-            MakeLabel(card, "全屏光影特效（18 款可选）", 22, baseY + 74, 8.8f, AtelierTheme.Muted);
+            MakeLabel(card, "全屏光影特效（28 款可选）", 22, baseY + 74, 8.8f, AtelierTheme.Muted);
             var effDrop = new AtelierDropdown(screenEffects, hourly ? p.HourScreenEffect : p.AlarmScreenEffect) { Bounds = new Rectangle(22, baseY + 98, 298, 32) };
             effDrop.SelectedIndexChanged += delegate(int v) { if (hourly) p.HourScreenEffect = v; else p.AlarmScreenEffect = v; Save(); };
             card.Controls.Add(effDrop);
@@ -3078,7 +3278,7 @@ public class DeskClock : Form {
             };
             card.Controls.Add(prevBtn);
         }
-        MakeLabel(pgAnim, "全部 18 款屏幕光影均以全屏高帧率轻量化渲染，播放时鼠标完全穿透，点击设置面板外区域即可收起界面。", 4, 376, 8.5f, AtelierTheme.Subtle);
+        MakeLabel(pgAnim, "全部 28 款屏幕光影均以全屏高帧率高饱和呈现，播放时鼠标完全穿透，驻留后台时仍会按时触发。", 4, 376, 8.5f, AtelierTheme.Subtle);
 
         // --------------------------------------------------------------------
         // 页 6：校时
@@ -3121,8 +3321,9 @@ public class DeskClock : Form {
         };
 
         ScaleDialog(f);
-        var area = Screen.FromControl(this).WorkingArea;
-        Point finalPos = PanelPosition(Bounds, f.Size, area, Math.Max(10, (int)(12 * WindowScale())));
+        var area = Visible ? Screen.FromControl(this).WorkingArea : Screen.FromPoint(Location).WorkingArea;
+        Rectangle anchor = Visible ? Bounds : new Rectangle(area.Right - f.Width - 28, area.Top + 28, 1, 1);
+        Point finalPos = PanelPosition(anchor, f.Size, area, Math.Max(10, (int)(12 * WindowScale())));
         f.FormClosed += delegate {
             lastPanelClosed = DateTime.UtcNow;
             panel = null; alarmCards = null; lapPanel = null;
@@ -3131,7 +3332,7 @@ public class DeskClock : Form {
         panel = f;
         RefreshAlarms();
         UpdateClock();
-        f.ShowAnimated(this, finalPos);
+        f.ShowAnimated(Visible ? (IWin32Window)this : null, finalPos);
     }
 
     internal static Point PanelPosition(Rectangle clock, Size panel, Rectangle area, int gap) {
@@ -3223,6 +3424,8 @@ sealed class SettingsShell : Form {
         ForeColor = AtelierTheme.Ink;
         DoubleBuffered = true;
         MaximizeBox = false;
+        ShowInTaskbar = false;
+        Icon = DeskClock.CreateAppIcon();
     }
 
     public void ShowAnimated(IWin32Window owner, Point finalPos) {
@@ -3355,6 +3558,8 @@ sealed class EditAlarmDialog : Form {
         Font = new Font("Microsoft YaHei UI", 9f);
         DoubleBuffered = true;
         MaximizeBox = false;
+        ShowInTaskbar = false;
+        Icon = DeskClock.CreateAppIcon();
 
         var title = new Label {
             Text = Text, Location = new Point(24, 20), AutoSize = true,
@@ -3588,7 +3793,7 @@ sealed class ReminderCard : Form {
 }
 
 // ============================================================================
-// 10. 18 款全屏电影级轻量化光影系统（全部遍及屏幕 · 鼠标穿透 · 极低资源占用）
+// 10. 28 款全屏高表现力醒目光影系统（全屏高亮 · 鼠标穿透 · 低资源高帧率）
 // ============================================================================
 sealed class ScreenEffect : Form {
     readonly int effect;
@@ -3607,17 +3812,21 @@ sealed class ScreenEffect : Form {
     sealed class TrailNode { public PointF Pos; public float Born; }
     sealed class Spark { public PointF Origin, Vel; public float Born, Life, Size; public Color Color; }
 
-    static readonly Color IceBlue = Color.FromArgb(146, 206, 252);
-    static readonly Color SoftMint = Color.FromArgb(132, 234, 208);
-    static readonly Color SoftLilac = Color.FromArgb(186, 172, 248);
-    static readonly Color WarmSilver = Color.FromArgb(236, 240, 248);
-    static readonly Color WarmGold = Color.FromArgb(245, 222, 168);
-    static readonly Color SakuraPale = Color.FromArgb(250, 204, 220);
+    static readonly Color IceBlue = Color.FromArgb(88, 196, 255);
+    static readonly Color SoftMint = Color.FromArgb(52, 245, 196);
+    static readonly Color SoftLilac = Color.FromArgb(196, 132, 255);
+    static readonly Color WarmSilver = Color.FromArgb(245, 248, 255);
+    static readonly Color WarmGold = Color.FromArgb(255, 212, 78);
+    static readonly Color SakuraPale = Color.FromArgb(255, 118, 186);
+    static readonly Color CoralRed = Color.FromArgb(255, 86, 118);
+    static readonly Color ElectricCyan = Color.FromArgb(0, 242, 255);
     static readonly Color[] Spectrum = {
-        Color.FromArgb(146, 206, 252), Color.FromArgb(132, 234, 208),
-        Color.FromArgb(198, 178, 248), Color.FromArgb(250, 204, 220),
-        Color.FromArgb(248, 226, 166)
+        Color.FromArgb(88, 196, 255), Color.FromArgb(52, 245, 196),
+        Color.FromArgb(196, 132, 255), Color.FromArgb(255, 118, 186),
+        Color.FromArgb(255, 212, 78), Color.FromArgb(0, 242, 255)
     };
+
+    static int A(float value) { return Math.Max(0, Math.Min(255, (int)value)); }
 
     protected override bool ShowWithoutActivation { get { return true; } }
     protected override void OnPaintBackground(PaintEventArgs e) { }
@@ -3644,14 +3853,57 @@ sealed class ScreenEffect : Form {
     }
 
     static float SmoothEnvelope(float t, float duration) {
-        float enter = Math.Min(1f, t / 0.65f);
-        float exit = Math.Min(1f, Math.Max(0f, (duration - t) / 0.95f));
+        float enter = Math.Min(1f, t / 0.32f);
+        float exit = Math.Min(1f, Math.Max(0f, (duration - t) / 0.85f));
         return (float)(Math.Sin(enter * Math.PI * 0.5) * Math.Sin(exit * Math.PI * 0.5));
+    }
+
+    internal void RenderForTest(float t) {
+        float env = SmoothEnvelope(t, 5.8f);
+        if (effect == 9) { launched = 0; sparks.Clear(); UpdateFireworks(t); }
+        using (var g = Graphics.FromImage(frame)) {
+            g.Clear(Color.Transparent);
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            RenderEffect(g, t, env);
+        }
+    }
+
+    void RenderEffect(Graphics g, float t, float env) {
+        switch (effect) {
+            case 1: DrawAmbientEdgeGlow(g, t, env); break;
+            case 2: DrawZenRipple(g, t, env); break;
+            case 3: DrawNordicAurora(g, t, env); break;
+            case 4: DrawMeteorShower(g, t, env); break;
+            case 5: DrawSilkPetals(g, t, env); break;
+            case 6: DrawBokehFireflies(g, t, env); break;
+            case 7: DrawLunarHalo(g, t, env); break;
+            case 8: DrawCursorLight(g, t, env); break;
+            case 9: DrawFireworks(g, t, env); break;
+            case 10: DrawNeonRibbons(g, t, env); break;
+            case 11: DrawInkWash(g, t, env); break;
+            case 12: DrawSnowfall(g, t, env); break;
+            case 13: DrawNebulaPulse(g, t, env); break;
+            case 14: DrawDandelion(g, t, env); break;
+            case 15: DrawFloatingBubbles(g, t, env); break;
+            case 16: DrawPrismBeams(g, t, env); break;
+            case 17: DrawMatrixRain(g, t, env); break;
+            case 18: DrawButterflies(g, t, env); break;
+            case 19: DrawShockwaveRings(g, t, env); break;
+            case 20: DrawConfettiParty(g, t, env); break;
+            case 21: DrawNeonHeartbeat(g, t, env); break;
+            case 22: DrawCyberRadar(g, t, env); break;
+            case 23: DrawLightningArcs(g, t, env); break;
+            case 24: DrawSpectrumBars(g, t, env); break;
+            case 25: DrawRisingEmbers(g, t, env); break;
+            case 26: DrawKaleidoscope(g, t, env); break;
+            case 27: DrawRainbowSweep(g, t, env); break;
+            case 28: DrawHyperspaceWarp(g, t, env); break;
+        }
     }
 
     void DrawFrame() {
         float t = (float)time.Elapsed.TotalSeconds;
-        const float duration = 5.2f;
+        const float duration = 5.8f;
         if (t >= duration) { Close(); return; }
         float env = SmoothEnvelope(t, duration);
 
@@ -3661,137 +3913,120 @@ sealed class ScreenEffect : Form {
         using (var g = Graphics.FromImage(frame)) {
             g.Clear(Color.Transparent);
             g.SmoothingMode = SmoothingMode.AntiAlias;
-            switch (effect) {
-                case 1: DrawAmbientEdgeGlow(g, t, env); break;
-                case 2: DrawZenRipple(g, t, env); break;
-                case 3: DrawNordicAurora(g, t, env); break;
-                case 4: DrawMeteorShower(g, t, env); break;
-                case 5: DrawSilkPetals(g, t, env); break;
-                case 6: DrawBokehFireflies(g, t, env); break;
-                case 7: DrawLunarHalo(g, t, env); break;
-                case 8: DrawCursorLight(g, t, env); break;
-                case 9: DrawFireworks(g, t, env); break;
-                case 10: DrawNeonRibbons(g, t, env); break;
-                case 11: DrawInkWash(g, t, env); break;
-                case 12: DrawSnowfall(g, t, env); break;
-                case 13: DrawNebulaPulse(g, t, env); break;
-                case 14: DrawDandelion(g, t, env); break;
-                case 15: DrawFloatingBubbles(g, t, env); break;
-                case 16: DrawPrismBeams(g, t, env); break;
-                case 17: DrawMatrixRain(g, t, env); break;
-                case 18: DrawButterflies(g, t, env); break;
-            }
+            RenderEffect(g, t, env);
         }
         DeskClock.PresentLayer(this, frame);
     }
 
-    // 1. 流光边框
+    // 1. 流光边框（强霓虹四边流光 + 发光描边）
     void DrawAmbientEdgeGlow(Graphics g, float t, float env) {
-        float band = Math.Min(Width, Height) * 0.09f;
-        float breathe = 0.72f + 0.28f * (float)Math.Sin(t * 2.2);
+        float band = Math.Max(20f, Math.Min(Width, Height) * 0.12f);
+        float breathe = 0.72f + 0.28f * (float)Math.Sin(t * 4.2);
         float a = env * breathe;
-        Color c1 = UiDraw.Blend(IceBlue, SoftMint, 0.5f + 0.5f * (float)Math.Sin(t * 1.2));
-        Color c2 = UiDraw.Blend(SoftLilac, IceBlue, 0.5f + 0.5f * (float)Math.Cos(t * 1.0));
-        int ea = (int)(120 * a);
+        Color c1 = UiDraw.Blend(ElectricCyan, SoftMint, 0.5f + 0.5f * (float)Math.Sin(t * 2.1));
+        Color c2 = UiDraw.Blend(SoftLilac, SakuraPale, 0.5f + 0.5f * (float)Math.Cos(t * 1.9));
+        int ea = A(220 * a);
         if (ea <= 1) return;
         using (var top = new LinearGradientBrush(new PointF(0, 0), new PointF(0, band), Color.FromArgb(ea, c1), Color.Transparent)) g.FillRectangle(top, 0, 0, Width, band);
         using (var bot = new LinearGradientBrush(new PointF(0, Height), new PointF(0, Height - band), Color.FromArgb(ea, c2), Color.Transparent)) g.FillRectangle(bot, 0, Height - band, Width, band);
         using (var lft = new LinearGradientBrush(new PointF(0, 0), new PointF(band, 0), Color.FromArgb(ea, c2), Color.Transparent)) g.FillRectangle(lft, 0, 0, band, Height);
         using (var rgt = new LinearGradientBrush(new PointF(Width, 0), new PointF(Width - band, 0), Color.FromArgb(ea, c1), Color.Transparent)) g.FillRectangle(rgt, Width - band, 0, band, Height);
-        using (var lineBrush = new LinearGradientBrush(new PointF(0, 0), new PointF(Width, Height), Color.FromArgb((int)(200 * a), c1), Color.FromArgb((int)(200 * a), c2)))
-        using (var pen = new Pen(lineBrush, 2.2f)) g.DrawRectangle(pen, 1f, 1f, Width - 2f, Height - 2f);
+        using (var lineBrush = new LinearGradientBrush(new PointF(0, 0), new PointF(Width, Height), Color.FromArgb(A(255 * a), c1), Color.FromArgb(A(255 * a), c2)))
+        using (var pen = new Pen(lineBrush, 4.2f)) g.DrawRectangle(pen, 2f, 2f, Math.Max(1f, Width - 4f), Math.Max(1f, Height - 4f));
     }
 
-    // 2. 静谧涟漪（遍及全屏的多层碎光水波）
+    // 2. 静谧涟漪（高亮度多层脉冲水波）
     void DrawZenRipple(Graphics g, float t, float env) {
         float ox = Math.Max(40, Math.Min(Width - 40, clockOrigin.X - Left));
         float oy = Math.Max(40, Math.Min(Height - 40, clockOrigin.Y - Top));
-        float maxR = (float)Math.Sqrt(Width * Width + Height * Height) * 0.95f;
-        for (int i = 0; i < 5; i++) {
-            float local = t - i * 0.48f;
-            if (local <= 0f) continue;
-            float p = Math.Min(1f, local / 3.4f);
-            float ease = 1f - (float)Math.Pow(1f - p, 2.5);
-            float r = 24f + maxR * ease;
-            int a = (int)(180 * (1f - p) * env);
-            if (a <= 1) continue;
+        float maxR = (float)Math.Sqrt(Width * Width + Height * Height) * 0.98f;
+        for (int i = 0; i < 6; i++) {
+            float local = (t - i * 0.55f) % 2.9f;
+            if (t < i * 0.55f) continue;
+            float p = Math.Min(1f, local / 2.9f);
+            float ease = 1f - (float)Math.Pow(1f - p, 2.2);
+            float r = 28f + maxR * ease;
+            int a = A(245 * (1f - p * 0.88f) * env);
+            if (a <= 2) continue;
             Color c = Spectrum[i % Spectrum.Length];
-            using (var halo = new Pen(Color.FromArgb(a / 4, c), 11f * (1f - p * 0.5f))) g.DrawEllipse(halo, ox - r, oy - r, r * 2f, r * 2f);
-            using (var fine = new Pen(Color.FromArgb(a, c), 1.5f)) g.DrawEllipse(fine, ox - r, oy - r, r * 2f, r * 2f);
+            using (var halo = new Pen(Color.FromArgb(A(a * 0.42f), c), 22f * (1f - p * 0.4f))) g.DrawEllipse(halo, ox - r, oy - r, r * 2f, r * 2f);
+            using (var fine = new Pen(Color.FromArgb(a, c), 3.2f)) g.DrawEllipse(fine, ox - r, oy - r, r * 2f, r * 2f);
         }
     }
 
-    // 3. 北欧极光幕（全屏极光 + 微星点缀）
+    // 3. 北欧极光幕（浓烈鲜明极光流幕 + 闪烁星海）
     void DrawNordicAurora(Graphics g, float t, float env) {
-        for (int s = 0; s < 36; s++) {
+        for (int s = 0; s < 48; s++) {
             float sx = (float)((s * 0.61803398875) % 1.0) * Width;
-            float sy = (float)((s * 0.38196601125) % 0.65) * Height;
-            int sa = (int)(160 * env * (0.4f + 0.6f * (0.5f + 0.5f * (float)Math.Sin(t * 2.5 + s))));
-            using (var br = new SolidBrush(Color.FromArgb(sa, WarmSilver))) g.FillEllipse(br, sx, sy, 2f, 2f);
+            float sy = (float)((s * 0.38196601125) % 0.72) * Height;
+            int sa = A(235 * env * (0.35f + 0.65f * (0.5f + 0.5f * (float)Math.Sin(t * 3.4 + s))));
+            using (var br = new SolidBrush(Color.FromArgb(sa, WarmSilver))) g.FillEllipse(br, sx, sy, 3.2f, 3.2f);
         }
-        Color[] cols = { IceBlue, SoftMint, SoftLilac };
-        int steps = 30;
-        float veilH = Height * 0.48f;
+        Color[] cols = { SoftMint, ElectricCyan, SoftLilac };
+        int steps = 34;
+        float veilH = Height * 0.62f;
         for (int b = 0; b < 3; b++) {
             float dx = (float)Width / steps;
             for (int i = 0; i < steps; i++) {
                 float u = (i + 0.5f) / steps;
-                float wave = (float)(Math.Sin(u * 6.2 + t * 0.9 + b * 1.4) * 0.14 + Math.Cos(u * 11.0 - t * 0.55 + b) * 0.06);
+                float wave = (float)(Math.Sin(u * 6.5 + t * 1.4 + b * 1.4) * 0.16 + Math.Cos(u * 11.0 - t * 0.9 + b) * 0.08);
                 float colH = veilH * (0.55f + 0.45f * (float)Math.Sin(u * Math.PI)) * (1f + wave);
                 float edgeSoft = (float)Math.Sin(u * Math.PI);
-                int alpha = (int)(58 * env * edgeSoft * (0.75f + 0.25f * (float)Math.Sin(t * 1.4 + u * 5 + b)));
-                if (alpha <= 1) continue;
-                var strip = new RectangleF(i * dx - dx * 0.35f, 0, dx * 1.7f, Math.Max(10f, colH));
+                int alpha = A(155 * env * edgeSoft * (0.72f + 0.28f * (float)Math.Sin(t * 2.1 + u * 5 + b)));
+                if (alpha <= 2) continue;
+                var strip = new RectangleF(i * dx - dx * 0.35f, 0, dx * 1.7f, Math.Max(12f, colH));
                 using (var br = new LinearGradientBrush(new PointF(0, 0), new PointF(0, strip.Height), Color.FromArgb(alpha, cols[b]), Color.Transparent))
                     g.FillRectangle(br, strip);
             }
         }
     }
 
-    // 4. 鎏金流星（全屏天际错落流星雨）
+    // 4. 鎏金流星（高亮度炽烈流星群）
     void DrawMeteorShower(Graphics g, float t, float env) {
-        for (int i = 0; i < 18; i++) {
-            float delay = (i * 0.27f) % 2.8f;
-            float local = t - delay;
-            if (local < 0f || local > 1.75f) continue;
-            float p = local / 1.75f;
+        for (int i = 0; i < 24; i++) {
+            float delay = (i * 0.21f) % 2.4f;
+            float local = (t - delay) % 1.55f;
+            if (t < delay) continue;
+            float p = local / 1.55f;
             float fade = (float)Math.Sin(p * Math.PI) * env;
-            int alpha = (int)(235 * fade);
+            int alpha = A(255 * fade);
             if (alpha <= 2) continue;
 
-            float sx = Width * (0.15f + ((i * 0.6180339f) % 0.95f));
+            float sx = Width * (0.12f + ((i * 0.6180339f) % 0.96f));
             float sy = Height * (((i * 0.381966f) % 0.65f) - 0.08f);
-            float dist = Math.Min(Width, Height) * (0.48f + (i % 3) * 0.18f);
+            float dist = Math.Min(Width, Height) * (0.56f + (i % 3) * 0.20f);
             float x = sx - dist * p * 1.18f;
             float y = sy + dist * p * 0.58f;
-            float tailLen = 110f + (i % 4) * 35f;
+            float tailLen = 150f + (i % 4) * 45f;
             var head = new PointF(x, y);
             var tail = new PointF(x + tailLen * 1.18f, y - tailLen * 0.58f);
 
-            Color c = i % 3 == 0 ? IceBlue : (i % 3 == 1 ? WarmGold : WarmSilver);
+            Color c = i % 3 == 0 ? ElectricCyan : (i % 3 == 1 ? WarmGold : SakuraPale);
             using (var gb = new LinearGradientBrush(tail, head, Color.Transparent, Color.FromArgb(alpha, c)))
-            using (var pen = new Pen(gb, 1.9f) { EndCap = LineCap.Round }) g.DrawLine(pen, tail, head);
+            using (var glow = new Pen(gb, 5.5f) { EndCap = LineCap.Round }) g.DrawLine(glow, tail, head);
+            using (var gb2 = new LinearGradientBrush(tail, head, Color.Transparent, Color.FromArgb(alpha, Color.White)))
+            using (var pen = new Pen(gb2, 2.2f) { EndCap = LineCap.Round }) g.DrawLine(pen, tail, head);
 
-            float flare = 7.5f * fade;
-            using (var sp = new Pen(Color.FromArgb(alpha, Color.White), 1.1f)) {
+            float flare = 11f * fade;
+            using (var sp = new Pen(Color.FromArgb(alpha, Color.White), 1.6f)) {
                 g.DrawLine(sp, x - flare, y, x + flare, y);
                 g.DrawLine(sp, x, y - flare, x, y + flare);
             }
-            using (var halo = new SolidBrush(Color.FromArgb(alpha / 4, c))) g.FillEllipse(halo, x - 6f, y - 6f, 12f, 12f);
+            using (var halo = new SolidBrush(Color.FromArgb(A(alpha * 0.45f), c))) g.FillEllipse(halo, x - 9f, y - 9f, 18f, 18f);
         }
     }
 
-    // 5. 微风花瓣（全屏 3D 翻滚花瓣）
+    // 5. 微风花瓣（立体大花瓣漫天飞舞）
     void DrawSilkPetals(Graphics g, float t, float env) {
-        for (int i = 0; i < 42; i++) {
+        for (int i = 0; i < 56; i++) {
             float u = (float)((i * 0.61803398875) % 1.0);
             float v = (float)((i * 0.38196601125) % 1.0);
-            float depth = 0.55f + (i % 3) * 0.32f;
-            float y = ((v + t * 0.12f * depth) % 1.15f - 0.08f) * Height;
-            float x = (u * 1.15f - 0.08f) * Width + (float)Math.Sin(t * (0.9 + v) + i * 1.7) * 52f * depth + t * 24f * depth;
-            float rot = (float)(i * 47.0 + t * (34.0 + (i % 5) * 9.0));
-            float tilt = 0.42f + 0.58f * Math.Abs((float)Math.Cos(t * 1.7 + i));
-            int alpha = (int)((depth > 1.0f ? 150 : 215) * env);
+            float depth = 0.72f + (i % 3) * 0.42f;
+            float y = ((v + t * 0.16f * depth) % 1.15f - 0.08f) * Height;
+            float x = (u * 1.15f - 0.08f) * Width + (float)Math.Sin(t * (1.2 + v) + i * 1.7) * 64f * depth + t * 28f * depth;
+            float rot = (float)(i * 47.0 + t * (48.0 + (i % 5) * 12.0));
+            float tilt = 0.45f + 0.55f * Math.Abs((float)Math.Cos(t * 2.1 + i));
+            int alpha = A(240 * env);
             if (alpha <= 2) continue;
 
             var st = g.Save();
@@ -3799,27 +4034,27 @@ sealed class ScreenEffect : Form {
             g.RotateTransform(rot);
             g.ScaleTransform(depth, depth * tilt);
             using (var path = new GraphicsPath()) {
-                path.AddBezier(0, -8, 7, -6, 8, 4, 0, 9);
-                path.AddBezier(0, 9, -8, 4, -7, -6, 0, -8);
-                using (var br = new LinearGradientBrush(new PointF(0, -8), new PointF(0, 9),
-                    Color.FromArgb(alpha, Color.FromArgb(255, 240, 245)),
-                    Color.FromArgb((int)(alpha * 0.78f), SakuraPale)))
+                path.AddBezier(0, -10, 9, -8, 10, 5, 0, 11);
+                path.AddBezier(0, 11, -10, 5, -9, -8, 0, -10);
+                using (var br = new LinearGradientBrush(new PointF(0, -10), new PointF(0, 11),
+                    Color.FromArgb(alpha, Color.FromArgb(255, 228, 240)),
+                    Color.FromArgb(alpha, SakuraPale)))
                     g.FillPath(br, path);
             }
             g.Restore(st);
         }
     }
 
-    // 6. 散景萤火（遍及全屏的焦外光斑）
+    // 6. 散景萤火（大尺寸高饱和霓虹光斑）
     void DrawBokehFireflies(Graphics g, float t, float env) {
-        for (int i = 0; i < 38; i++) {
+        for (int i = 0; i < 48; i++) {
             float u = (float)((i * 0.61803398875) % 1.0);
             float v = (float)((i * 0.38196601125) % 1.0);
-            float x = u * Width + (float)Math.Sin(t * 0.8 + i * 2.1) * 34f;
-            float y = ((1.05f - (v + t * (0.045f + (i % 4) * 0.015f)) % 1.1f)) * Height;
-            float r = 7f + (i % 5) * 5f;
-            float twinkle = 0.35f + 0.65f * (0.5f + 0.5f * (float)Math.Sin(t * 2.2 + i * 1.9));
-            int alpha = (int)(110 * env * twinkle);
+            float x = u * Width + (float)Math.Sin(t * 1.1 + i * 2.1) * 44f;
+            float y = ((1.05f - (v + t * (0.065f + (i % 4) * 0.02f)) % 1.1f)) * Height;
+            float r = 11f + (i % 5) * 7f;
+            float twinkle = 0.45f + 0.55f * (0.5f + 0.5f * (float)Math.Sin(t * 3.1 + i * 1.9));
+            int alpha = A(205 * env * twinkle);
             if (alpha <= 2) continue;
             Color c = Spectrum[i % Spectrum.Length];
             using (var path = new GraphicsPath()) {
@@ -3829,39 +4064,42 @@ sealed class ScreenEffect : Form {
                     SurroundColors = new[] { Color.FromArgb(0, c) }
                 }) g.FillEllipse(pgb, x - r, y - r, r * 2f, r * 2f);
             }
-            using (var rim = new Pen(Color.FromArgb(alpha / 3, c), 0.9f))
-                g.DrawEllipse(rim, x - r * 0.72f, y - r * 0.72f, r * 1.44f, r * 1.44f);
+            using (var core = new SolidBrush(Color.FromArgb(A(alpha * 0.7f), Color.White)))
+                g.FillEllipse(core, x - r * 0.18f, y - r * 0.18f, r * 0.36f, r * 0.36f);
+            using (var rim = new Pen(Color.FromArgb(A(alpha * 0.65f), c), 1.6f))
+                g.DrawEllipse(rim, x - r * 0.75f, y - r * 0.75f, r * 1.5f, r * 1.5f);
         }
     }
 
-    // 7. 天体月晕（全屏星空背景 + 天文星轨）
+    // 7. 天体月晕（强发光星环 + 银河星点）
     void DrawLunarHalo(Graphics g, float t, float env) {
-        for (int i = 0; i < 45; i++) {
+        for (int i = 0; i < 64; i++) {
             float sx = (float)((i * 0.61803398875) % 1.0) * Width;
             float sy = (float)((i * 0.38196601125) % 1.0) * Height;
-            int sa = (int)(150 * env * (0.3f + 0.7f * (0.5f + 0.5f * (float)Math.Sin(t * 2.1 + i * 1.3))));
-            using (var br = new SolidBrush(Color.FromArgb(sa, IceBlue))) g.FillEllipse(br, sx, sy, 2.2f, 2.2f);
+            int sa = A(235 * env * (0.3f + 0.7f * (0.5f + 0.5f * (float)Math.Sin(t * 3.0 + i * 1.3))));
+            using (var br = new SolidBrush(Color.FromArgb(sa, i % 2 == 0 ? ElectricCyan : WarmGold))) g.FillEllipse(br, sx, sy, 3.2f, 3.2f);
         }
-        float cx = Width / 2f, cy = Height * 0.36f;
-        float baseR = Math.Min(Width, Height) * 0.18f;
-        float r = baseR * (1f + 0.04f * (float)Math.Sin(t * 1.8));
-        float glowR = r * 1.9f;
+        float cx = Width / 2f, cy = Height * 0.42f;
+        float baseR = Math.Min(Width, Height) * 0.24f;
+        float r = baseR * (1f + 0.06f * (float)Math.Sin(t * 2.4));
+        float glowR = r * 2.1f;
         using (var path = new GraphicsPath()) {
             path.AddEllipse(cx - glowR, cy - glowR, glowR * 2f, glowR * 2f);
             using (var pgb = new PathGradientBrush(path) {
-                CenterColor = Color.FromArgb((int)(56 * env), IceBlue),
+                CenterColor = Color.FromArgb(A(135 * env), IceBlue),
                 SurroundColors = new[] { Color.FromArgb(0, IceBlue) }
             }) g.FillEllipse(pgb, cx - glowR, cy - glowR, glowR * 2f, glowR * 2f);
         }
-        using (var p1 = new Pen(Color.FromArgb((int)(175 * env), WarmSilver), 1.4f))
-        using (var p2 = new Pen(Color.FromArgb((int)(80 * env), IceBlue), 1f)) {
-            g.DrawEllipse(p2, cx - r * 1.24f, cy - r * 1.24f, r * 2.48f, r * 2.48f);
-            g.DrawArc(p1, cx - r, cy - r, r * 2f, r * 2f, t * 28f, 220f);
-            g.DrawArc(p1, cx - r * 0.72f, cy - r * 0.72f, r * 1.44f, r * 1.44f, -t * 42f, 150f);
+        using (var p1 = new Pen(Color.FromArgb(A(245 * env), WarmSilver), 2.8f))
+        using (var p2 = new Pen(Color.FromArgb(A(185 * env), ElectricCyan), 2.0f)) {
+            g.DrawEllipse(p2, cx - r * 1.28f, cy - r * 1.28f, r * 2.56f, r * 2.56f);
+            g.DrawArc(p1, cx - r, cy - r, r * 2f, r * 2f, t * 44f, 240f);
+            g.DrawArc(p2, cx - r * 0.72f, cy - r * 0.72f, r * 1.44f, r * 1.44f, -t * 62f, 175f);
         }
-        double ang = (t * 28.0) * Math.PI / 180.0;
+        double ang = (t * 44.0) * Math.PI / 180.0;
         float px = cx + (float)Math.Cos(ang) * r, py = cy + (float)Math.Sin(ang) * r;
-        using (var sb = new SolidBrush(Color.FromArgb((int)(230 * env), Color.White))) g.FillEllipse(sb, px - 3.2f, py - 3.2f, 6.4f, 6.4f);
+        using (var halo = new SolidBrush(Color.FromArgb(A(150 * env), ElectricCyan))) g.FillEllipse(halo, px - 10f, py - 10f, 20f, 20f);
+        using (var sb = new SolidBrush(Color.FromArgb(A(255 * env), Color.White))) g.FillEllipse(sb, px - 4.5f, py - 4.5f, 9f, 9f);
     }
 
     // 8. 光尘随行
@@ -3870,70 +4108,72 @@ sealed class ScreenEffect : Form {
         if (workArea.Contains(cur)) {
             cursorTrail.Add(new TrailNode { Pos = cur, Born = t });
             if (cur != lastMouse) {
-                for (int i = 0; i < 3; i++) {
+                for (int i = 0; i < 6; i++) {
                     double a = rnd.NextDouble() * Math.PI * 2;
-                    float spd = 16f + (float)rnd.NextDouble() * 34f;
+                    float spd = 28f + (float)rnd.NextDouble() * 54f;
                     sparks.Add(new Spark {
-                        Origin = cur, Vel = new PointF((float)Math.Cos(a) * spd, (float)Math.Sin(a) * spd - 8f),
-                        Born = t, Life = 0.75f + (float)rnd.NextDouble() * 0.5f, Size = 1.6f + (float)rnd.NextDouble() * 2.4f,
+                        Origin = cur, Vel = new PointF((float)Math.Cos(a) * spd, (float)Math.Sin(a) * spd - 12f),
+                        Born = t, Life = 0.85f + (float)rnd.NextDouble() * 0.55f, Size = 2.4f + (float)rnd.NextDouble() * 3.4f,
                         Color = Spectrum[rnd.Next(Spectrum.Length)]
                     });
                 }
                 lastMouse = cur;
             }
         }
-        cursorTrail.RemoveAll(n => t - n.Born > 0.50f);
+        cursorTrail.RemoveAll(n => t - n.Born > 0.65f);
         sparks.RemoveAll(d => t - d.Born >= d.Life);
     }
 
     void DrawCursorLight(Graphics g, float t, float env) {
         if (cursorTrail.Count >= 2) {
             for (int i = 1; i < cursorTrail.Count; i++) {
-                float age = (t - cursorTrail[i].Born) / 0.50f;
+                float age = (t - cursorTrail[i].Born) / 0.65f;
                 float fade = Math.Max(0f, 1f - age) * env;
-                int a = (int)(185 * fade);
+                int a = A(240 * fade);
                 if (a <= 2) continue;
                 var p0 = new PointF(cursorTrail[i - 1].Pos.X - Left, cursorTrail[i - 1].Pos.Y - Top);
                 var p1 = new PointF(cursorTrail[i].Pos.X - Left, cursorTrail[i].Pos.Y - Top);
-                using (var pen = new Pen(Color.FromArgb(a, IceBlue), 2.8f * fade) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+                using (var glow = new Pen(Color.FromArgb(A(a * 0.45f), ElectricCyan), 9f * fade) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+                    g.DrawLine(glow, p0, p1);
+                using (var pen = new Pen(Color.FromArgb(a, Color.White), 3.4f * fade) { StartCap = LineCap.Round, EndCap = LineCap.Round })
                     g.DrawLine(pen, p0, p1);
             }
         }
         foreach (var d in sparks) {
             float age = t - d.Born;
             float fade = (1f - age / d.Life) * env;
-            int a = (int)(225 * fade);
+            int a = A(250 * fade);
             if (a <= 2) continue;
             float x = d.Origin.X + d.Vel.X * age - Left;
             float y = d.Origin.Y + d.Vel.Y * age - Top;
-            float sz = d.Size * (0.6f + 0.5f * fade);
-            using (var halo = new SolidBrush(Color.FromArgb(a / 4, d.Color))) g.FillEllipse(halo, x - sz * 2f, y - sz * 2f, sz * 4f, sz * 4f);
+            float sz = d.Size * (0.65f + 0.5f * fade);
+            using (var halo = new SolidBrush(Color.FromArgb(A(a * 0.4f), d.Color))) g.FillEllipse(halo, x - sz * 2.6f, y - sz * 2.6f, sz * 5.2f, sz * 5.2f);
             using (var core = new SolidBrush(Color.FromArgb(a, d.Color))) g.FillEllipse(core, x - sz / 2f, y - sz / 2f, sz, sz);
         }
     }
 
-    // 9. 盛典烟花（全屏多发双层绽放）
+    // 9. 盛典烟花（多发密集高饱和烟花）
     void UpdateFireworks(float t) {
-        if (launched < 7 && t >= 0.08f + launched * 0.56f) {
-            float[] fx = { 0.22f, 0.76f, 0.48f, 0.34f, 0.65f, 0.16f, 0.84f };
-            float[] fy = { 0.32f, 0.26f, 0.42f, 0.54f, 0.48f, 0.46f, 0.38f };
+        if (launched < 9 && t >= 0.06f + launched * 0.48f) {
+            float[] fx = { 0.22f, 0.76f, 0.48f, 0.34f, 0.65f, 0.16f, 0.84f, 0.50f, 0.28f };
+            float[] fy = { 0.30f, 0.26f, 0.40f, 0.54f, 0.48f, 0.46f, 0.36f, 0.24f, 0.64f };
             var center = new PointF(fx[launched] * Width, fy[launched] * Height);
             Color c1 = Spectrum[launched % Spectrum.Length];
-            float spd = Math.Min(Width, Height) * 0.28f;
-            for (int i = 0; i < 64; i++) {
-                double ang = (i + rnd.NextDouble() * 0.7) * Math.PI * 2 / 64;
+            float spd = Math.Min(Width, Height) * 0.34f;
+            for (int i = 0; i < 72; i++) {
+                double ang = (i + rnd.NextDouble() * 0.7) * Math.PI * 2 / 72;
                 float r = spd * (0.45f + 0.55f * (float)rnd.NextDouble());
                 sparks.Add(new Spark {
                     Origin = center, Vel = new PointF((float)Math.Cos(ang) * r, (float)Math.Sin(ang) * r),
-                    Born = t, Life = 1.0f + (float)rnd.NextDouble() * 0.7f, Size = 1.6f + (float)rnd.NextDouble() * 2.1f, Color = c1
+                    Born = t, Life = 1.15f + (float)rnd.NextDouble() * 0.7f, Size = 2.4f + (float)rnd.NextDouble() * 2.6f, Color = c1
                 });
             }
-            for (int i = 0; i < 24; i++) {
-                double ang = i * Math.PI * 2 / 24;
-                float r = spd * 0.48f;
+            for (int i = 0; i < 28; i++) {
+                double ang = i * Math.PI * 2 / 28;
+                float r = spd * 0.52f;
                 sparks.Add(new Spark {
                     Origin = center, Vel = new PointF((float)Math.Cos(ang) * r, (float)Math.Sin(ang) * r),
-                    Born = t, Life = 0.85f, Size = 1.4f, Color = Color.White
+                    Born = t, Life = 0.95f, Size = 2.0f, Color = Color.White
                 });
             }
             launched++;
@@ -3945,80 +4185,82 @@ sealed class ScreenEffect : Form {
         foreach (var sp in sparks) {
             float age = t - sp.Born;
             float fade = (1f - age / sp.Life) * env;
-            float drift = 1.25f * (1f - (float)Math.Exp(-age * 1.4));
+            float drift = 1.28f * (1f - (float)Math.Exp(-age * 1.45));
             float x = sp.Origin.X + sp.Vel.X * drift;
-            float y = sp.Origin.Y + sp.Vel.Y * drift + 28f * age * age;
-            int a = (int)(245 * fade);
+            float y = sp.Origin.Y + sp.Vel.Y * drift + 32f * age * age;
+            int a = A(255 * fade);
             if (a <= 2) continue;
-            float sz = sp.Size * (0.65f + 0.5f * fade);
-            var tail = new PointF(x - sp.Vel.X * 0.085f, y - sp.Vel.Y * 0.085f - 1.5f);
+            float sz = sp.Size * (0.7f + 0.5f * fade);
+            var tail = new PointF(x - sp.Vel.X * 0.095f, y - sp.Vel.Y * 0.095f - 1.5f);
             if (Math.Abs(tail.X - x) + Math.Abs(tail.Y - y) > 1f) {
-                using (var gb = new LinearGradientBrush(tail, new PointF(x, y), Color.Transparent, Color.FromArgb((int)(a * 0.75f), sp.Color)))
-                using (var pen = new Pen(gb, sz * 0.75f) { EndCap = LineCap.Round }) g.DrawLine(pen, tail, new PointF(x, y));
+                using (var gb = new LinearGradientBrush(tail, new PointF(x, y), Color.Transparent, Color.FromArgb(a, sp.Color)))
+                using (var pen = new Pen(gb, sz) { EndCap = LineCap.Round }) g.DrawLine(pen, tail, new PointF(x, y));
             }
-            using (var halo = new SolidBrush(Color.FromArgb(a / 5, sp.Color))) g.FillEllipse(halo, x - sz * 2f, y - sz * 2f, sz * 4f, sz * 4f);
+            using (var halo = new SolidBrush(Color.FromArgb(A(a * 0.35f), sp.Color))) g.FillEllipse(halo, x - sz * 2.4f, y - sz * 2.4f, sz * 4.8f, sz * 4.8f);
             using (var dot = new SolidBrush(Color.FromArgb(a, sp.Color))) g.FillEllipse(dot, x - sz / 2f, y - sz / 2f, sz, sz);
         }
     }
 
-    // 10. 霓虹丝带（3 条曼妙流体丝绸光带优雅掠过全屏）
+    // 10. 霓虹丝带（5 条高亮度双层流体霓虹光带）
     void DrawNeonRibbons(Graphics g, float t, float env) {
-        Color[] cols = { IceBlue, SoftMint, SoftLilac };
-        var pts = new PointF[28];
-        for (int r = 0; r < 3; r++) {
+        Color[] cols = { ElectricCyan, SoftMint, SoftLilac, SakuraPale, WarmGold };
+        var pts = new PointF[30];
+        for (int r = 0; r < 5; r++) {
             for (int i = 0; i < pts.Length; i++) {
                 float u = i / (float)(pts.Length - 1);
-                float y = Height * (0.28f + r * 0.21f + 0.14f * (float)Math.Sin(u * 5.2 - t * (1.8 + r * 0.35) + r * 1.5));
+                float y = Height * (0.18f + r * 0.16f + 0.14f * (float)Math.Sin(u * 5.6 - t * (2.4 + r * 0.38) + r * 1.3));
                 pts[i] = new PointF(u * Width, y);
             }
-            using (var glow = new Pen(Color.FromArgb((int)(42 * env), cols[r]), 14f)) g.DrawCurve(glow, pts);
-            using (var core = new Pen(Color.FromArgb((int)(185 * env), cols[r]), 2.2f)) g.DrawCurve(core, pts);
+            using (var glow = new Pen(Color.FromArgb(A(95 * env), cols[r]), 24f)) g.DrawCurve(glow, pts);
+            using (var mid = new Pen(Color.FromArgb(A(225 * env), cols[r]), 5.5f)) g.DrawCurve(mid, pts);
+            using (var core = new Pen(Color.FromArgb(A(240 * env), Color.White), 2f)) g.DrawCurve(core, pts);
         }
     }
 
-    // 11. 水墨晕染（全屏东方靛蓝/烟墨淡彩晕染）
+    // 11. 水墨晕染（鲜明浓墨彩圈全屏扩染）
     void DrawInkWash(Graphics g, float t, float env) {
-        float[] px = { 0.22f, 0.74f, 0.45f, 0.82f, 0.32f };
-        float[] py = { 0.32f, 0.28f, 0.62f, 0.70f, 0.76f };
-        for (int i = 0; i < 5; i++) {
-            float local = t - i * 0.42f;
+        float[] px = { 0.22f, 0.74f, 0.45f, 0.82f, 0.32f, 0.58f };
+        float[] py = { 0.32f, 0.28f, 0.62f, 0.70f, 0.76f, 0.22f };
+        for (int i = 0; i < 6; i++) {
+            float local = t - i * 0.35f;
             if (local <= 0f) continue;
-            float p = Math.Min(1f, local / 3.2f);
-            float ease = 1f - (float)Math.Pow(1f - p, 2.2);
-            float r = Math.Min(Width, Height) * (0.14f + 0.22f * ease);
-            int a = (int)(86 * (1f - p * 0.6f) * env);
+            float p = Math.Min(1f, local / 2.8f);
+            float ease = 1f - (float)Math.Pow(1f - p, 2.0);
+            float r = Math.Min(Width, Height) * (0.16f + 0.26f * ease);
+            int a = A(175 * (1f - p * 0.55f) * env);
             if (a <= 2) continue;
-            Color c = i % 2 == 0 ? Color.FromArgb(110, 148, 200) : Color.FromArgb(135, 165, 195);
+            Color c = Spectrum[i % Spectrum.Length];
             float cx = px[i] * Width, cy = py[i] * Height;
             using (var path = new GraphicsPath()) {
                 path.AddEllipse(cx - r, cy - r, r * 2f, r * 2f);
                 using (var pgb = new PathGradientBrush(path) {
-                    CenterColor = Color.FromArgb(a / 2, c),
+                    CenterColor = Color.FromArgb(A(a * 0.72f), c),
                     SurroundColors = new[] { Color.FromArgb(0, c) }
                 }) g.FillEllipse(pgb, cx - r, cy - r, r * 2f, r * 2f);
             }
-            using (var ring = new Pen(Color.FromArgb(a, c), 1.4f)) g.DrawEllipse(ring, cx - r * 0.86f, cy - r * 0.86f, r * 1.72f, r * 1.72f);
+            using (var ring = new Pen(Color.FromArgb(a, c), 2.8f)) g.DrawEllipse(ring, cx - r * 0.86f, cy - r * 0.86f, r * 1.72f, r * 1.72f);
         }
     }
 
-    // 12. 初雪纷飞（遍及全屏的六角精致雪花晶体）
+    // 12. 初雪纷飞（高可见度立体晶莹六角雪花）
     void DrawSnowfall(Graphics g, float t, float env) {
-        for (int i = 0; i < 48; i++) {
+        for (int i = 0; i < 68; i++) {
             float u = (float)((i * 0.61803398875) % 1.0);
             float v = (float)((i * 0.38196601125) % 1.0);
-            float depth = 0.55f + (i % 3) * 0.35f;
-            float x = u * Width + (float)Math.Sin(t * 0.85 + i * 1.5) * 32f * depth;
-            float y = ((v + t * 0.09f * depth) % 1.1f - 0.05f) * Height;
-            int alpha = (int)((145 + (i % 3) * 30) * env);
+            float depth = 0.75f + (i % 3) * 0.45f;
+            float x = u * Width + (float)Math.Sin(t * 1.0 + i * 1.5) * 40f * depth;
+            float y = ((v + t * 0.12f * depth) % 1.1f - 0.05f) * Height;
+            int alpha = A(235 * env);
             if (i % 3 != 0) {
-                float r = 2.2f * depth;
+                float r = 3.6f * depth;
+                using (var halo = new SolidBrush(Color.FromArgb(A(alpha * 0.35f), IceBlue))) g.FillEllipse(halo, x - r * 1.8f, y - r * 1.8f, r * 3.6f, r * 3.6f);
                 using (var br = new SolidBrush(Color.FromArgb(alpha, WarmSilver))) g.FillEllipse(br, x - r, y - r, r * 2f, r * 2f);
             } else {
                 var st = g.Save();
                 g.TranslateTransform(x, y);
-                g.RotateTransform(t * 25f + i * 30f);
-                float arm = 7.5f * depth;
-                using (var pen = new Pen(Color.FromArgb(alpha, WarmSilver), 1.15f) { StartCap = LineCap.Round, EndCap = LineCap.Round }) {
+                g.RotateTransform(t * 32f + i * 30f);
+                float arm = 10.5f * depth;
+                using (var pen = new Pen(Color.FromArgb(alpha, WarmSilver), 1.9f) { StartCap = LineCap.Round, EndCap = LineCap.Round }) {
                     for (int k = 0; k < 3; k++) {
                         double ang = k * Math.PI / 3.0;
                         float dx = (float)Math.Cos(ang) * arm, dy = (float)Math.Sin(ang) * arm;
@@ -4030,121 +4272,393 @@ sealed class ScreenEffect : Form {
         }
     }
 
-    // 13. 星云脉冲（全屏螺旋星云旋转 + 光脉扩散）
+    // 13. 星云脉冲（高密绚丽螺旋星系）
     void DrawNebulaPulse(Graphics g, float t, float env) {
         float cx = Width / 2f, cy = Height / 2f;
-        float maxR = Math.Min(Width, Height) * 0.48f;
-        for (int i = 0; i < 110; i++) {
-            float frac = (float)i / 110f;
-            double ang = frac * Math.PI * 6.0 + t * 0.65 + (i % 3) * (Math.PI * 2.0 / 3.0);
-            float r = (float)Math.Sqrt(frac) * maxR * (0.88f + 0.12f * (float)Math.Sin(t * 2.0 - frac * 4.0));
-            float x = cx + (float)Math.Cos(ang) * r * 1.35f;
-            float y = cy + (float)Math.Sin(ang) * r * 0.72f;
+        float maxR = Math.Min(Width, Height) * 0.52f;
+        for (int i = 0; i < 150; i++) {
+            float frac = (float)i / 150f;
+            double ang = frac * Math.PI * 6.5 + t * 0.95 + (i % 3) * (Math.PI * 2.0 / 3.0);
+            float r = (float)Math.Sqrt(frac) * maxR * (0.86f + 0.14f * (float)Math.Sin(t * 2.6 - frac * 4.5));
+            float x = cx + (float)Math.Cos(ang) * r * 1.38f;
+            float y = cy + (float)Math.Sin(ang) * r * 0.78f;
             Color c = Spectrum[i % Spectrum.Length];
-            int a = (int)(175 * (1f - frac * 0.45f) * env);
-            float sz = 1.6f + (1f - frac) * 2.5f;
+            int a = A(240 * (1f - frac * 0.35f) * env);
+            float sz = 2.8f + (1f - frac) * 4.5f;
+            using (var halo = new SolidBrush(Color.FromArgb(A(a * 0.3f), c))) g.FillEllipse(halo, x - sz, y - sz, sz * 2f, sz * 2f);
             using (var br = new SolidBrush(Color.FromArgb(a, c))) g.FillEllipse(br, x - sz / 2f, y - sz / 2f, sz, sz);
         }
     }
 
-    // 14. 蒲公英絮（斜掠全屏的纤细蒲公英绒毛种子）
+    // 14. 蒲公英絮（高清晰白色+金晖蒲公英群）
     void DrawDandelion(Graphics g, float t, float env) {
-        for (int i = 0; i < 24; i++) {
+        for (int i = 0; i < 36; i++) {
             float u = (float)((i * 0.61803398875) % 1.0);
             float v = (float)((i * 0.38196601125) % 1.0);
-            float x = ((u + t * (0.09f + (i % 3) * 0.03f)) % 1.15f - 0.08f) * Width;
-            float y = (v * 0.9f + 0.05f) * Height + (float)Math.Sin(t * 1.3 + i * 2.0) * 38f;
-            int a = (int)(185 * env);
+            float x = ((u + t * (0.12f + (i % 3) * 0.04f)) % 1.15f - 0.08f) * Width;
+            float y = (v * 0.9f + 0.05f) * Height + (float)Math.Sin(t * 1.6 + i * 2.0) * 46f;
+            int a = A(240 * env);
             var st = g.Save();
             g.TranslateTransform(x, y);
-            g.RotateTransform((float)(Math.Sin(t * 1.2 + i) * 22.0) + 18f);
-            using (var stem = new Pen(Color.FromArgb(a, WarmSilver), 1.1f))
-            using (var fluff = new Pen(Color.FromArgb((int)(a * 0.85f), WarmSilver), 0.9f)) {
-                g.DrawLine(stem, 0, 0, 0, 13f);
-                for (int k = -3; k <= 3; k++) g.DrawLine(fluff, 0, 0, k * 2.4f, -7.5f + Math.Abs(k) * 0.8f);
+            g.RotateTransform((float)(Math.Sin(t * 1.5 + i) * 26.0) + 18f);
+            g.ScaleTransform(1.35f, 1.35f);
+            using (var stem = new Pen(Color.FromArgb(a, WarmGold), 1.6f))
+            using (var fluff = new Pen(Color.FromArgb(a, WarmSilver), 1.3f)) {
+                g.DrawLine(stem, 0, 0, 0, 15f);
+                for (int k = -3; k <= 3; k++) g.DrawLine(fluff, 0, 0, k * 2.8f, -8.5f + Math.Abs(k) * 0.9f);
             }
             g.Restore(st);
         }
     }
 
-    // 15. 浮光气泡（从屏幕底部缓缓升起的晶莹虹彩气泡）
+    // 15. 浮光气泡（亮丽七彩光泽泡泡）
     void DrawFloatingBubbles(Graphics g, float t, float env) {
-        for (int i = 0; i < 26; i++) {
+        for (int i = 0; i < 36; i++) {
             float u = (float)((i * 0.61803398875) % 1.0);
             float v = (float)((i * 0.38196601125) % 1.0);
-            float r = 10f + (i % 5) * 6.5f;
-            float x = u * Width + (float)Math.Sin(t * 1.1 + i * 1.8) * 26f;
-            float y = (1.08f - ((v + t * (0.08f + (i % 4) * 0.025f)) % 1.16f)) * Height;
+            float r = 14f + (i % 5) * 8.5f;
+            float x = u * Width + (float)Math.Sin(t * 1.4 + i * 1.8) * 34f;
+            float y = (1.08f - ((v + t * (0.11f + (i % 4) * 0.03f)) % 1.16f)) * Height;
             Color c = Spectrum[i % Spectrum.Length];
-            int a = (int)(155 * env);
-            using (var fill = new SolidBrush(Color.FromArgb(a / 7, c))) g.FillEllipse(fill, x - r, y - r, r * 2f, r * 2f);
-            using (var rim = new Pen(Color.FromArgb(a, c), 1.15f)) g.DrawEllipse(rim, x - r, y - r, r * 2f, r * 2f);
-            using (var gl = new Pen(Color.FromArgb((int)(a * 0.85f), Color.White), 1.3f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
-                g.DrawArc(gl, x - r * 0.68f, y - r * 0.68f, r * 1.36f, r * 1.36f, 200f, 65f);
+            int a = A(235 * env);
+            using (var fill = new SolidBrush(Color.FromArgb(A(a * 0.24f), c))) g.FillEllipse(fill, x - r, y - r, r * 2f, r * 2f);
+            using (var rim = new Pen(Color.FromArgb(a, c), 2.2f)) g.DrawEllipse(rim, x - r, y - r, r * 2f, r * 2f);
+            using (var gl = new Pen(Color.FromArgb(a, Color.White), 2.2f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+                g.DrawArc(gl, x - r * 0.68f, y - r * 0.68f, r * 1.36f, r * 1.36f, 200f, 70f);
         }
     }
 
-    // 16. 棱镜光束（柔和色散光柱自顶角斜射全屏）
+    // 16. 棱镜光束（强舞台级七彩光柱横扫）
     void DrawPrismBeams(Graphics g, float t, float env) {
-        for (int i = 0; i < 5; i++) {
-            float sway = (float)Math.Sin(t * 0.9 + i * 0.9) * Width * 0.06f;
-            float x1 = Width * (0.14f + i * 0.16f) + sway;
-            float w = Width * 0.11f;
+        for (int i = 0; i < 6; i++) {
+            float sway = (float)Math.Sin(t * 1.35 + i * 0.85) * Width * 0.09f;
+            float x1 = Width * (0.10f + i * 0.15f) + sway;
+            float w = Width * 0.13f;
             var poly = new PointF[] {
-                new PointF(x1 - w * 0.3f, 0), new PointF(x1 + w * 0.3f, 0),
+                new PointF(x1 - w * 0.32f, 0), new PointF(x1 + w * 0.32f, 0),
                 new PointF(x1 + Width * 0.25f + w, Height), new PointF(x1 + Width * 0.25f - w, Height)
             };
             Color c = Spectrum[i % Spectrum.Length];
-            int a = (int)(44 * env * (0.7f + 0.3f * (float)Math.Sin(t * 1.6 + i)));
-            using (var br = new LinearGradientBrush(new PointF(0, 0), new PointF(0, Height), Color.FromArgb(a, c), Color.Transparent))
+            int a = A(135 * env * (0.72f + 0.28f * (float)Math.Sin(t * 2.1 + i)));
+            using (var br = new LinearGradientBrush(new PointF(0, 0), new PointF(0, Math.Max(10f, Height)), Color.FromArgb(a, c), Color.Transparent))
                 g.FillPolygon(br, poly);
         }
     }
 
-    // 17. 矩阵星雨（极简克制的纤细冷蓝光丝自上而下轻柔垂落）
+    // 17. 矩阵星雨（高亮度赛博光雨高速倾泻）
     void DrawMatrixRain(Graphics g, float t, float env) {
-        int cols = 28;
+        int cols = 36;
         float step = (float)Width / cols;
         for (int i = 0; i < cols; i++) {
             float v = (float)((i * 0.38196601125) % 1.0);
-            float spd = 0.22f + (i % 4) * 0.08f;
+            float spd = 0.34f + (i % 4) * 0.11f;
             float y = ((v + t * spd) % 1.25f - 0.1f) * Height;
             float x = (i + 0.5f) * step;
-            float len = 65f + (i % 5) * 28f;
-            Color c = i % 3 == 0 ? SoftMint : IceBlue;
-            int a = (int)(165 * env);
+            float len = 105f + (i % 5) * 38f;
+            Color c = i % 3 == 0 ? SoftMint : ElectricCyan;
+            int a = A(245 * env);
             using (var gb = new LinearGradientBrush(new PointF(x, y - len), new PointF(x, y), Color.Transparent, Color.FromArgb(a, c)))
-            using (var pen = new Pen(gb, 1.5f)) g.DrawLine(pen, x, y - len, x, y);
-            using (var dot = new SolidBrush(Color.FromArgb(a, Color.White))) g.FillEllipse(dot, x - 1.6f, y - 1.6f, 3.2f, 3.2f);
+            using (var pen = new Pen(gb, 2.8f)) g.DrawLine(pen, x, y - len, x, y);
+            using (var halo = new SolidBrush(Color.FromArgb(A(a * 0.45f), c))) g.FillEllipse(halo, x - 5f, y - 5f, 10f, 10f);
+            using (var dot = new SolidBrush(Color.FromArgb(a, Color.White))) g.FillEllipse(dot, x - 2.4f, y - 2.4f, 4.8f, 4.8f);
         }
     }
 
-    // 18. 蝶影翩跹（微光蝴蝶拍翅翩然飞过全屏）
+    // 18. 蝶影翩跹（鲜艳高亮蝴蝶双层发光群舞）
     void DrawButterflies(Graphics g, float t, float env) {
-        for (int i = 0; i < 10; i++) {
+        for (int i = 0; i < 14; i++) {
             float u = (float)((i * 0.61803398875) % 1.0);
             float v = (float)((i * 0.38196601125) % 1.0);
-            float p = (t * 0.19f + u) % 1.18f - 0.09f;
+            float p = (t * 0.24f + u) % 1.18f - 0.09f;
             float x = (i % 2 == 0 ? p : 1f - p) * Width;
-            float y = (0.18f + v * 0.68f) * Height + (float)Math.Sin(t * 2.2 + i * 1.9) * 48f;
-            float flap = 0.32f + 0.68f * Math.Abs((float)Math.Sin(t * 7.5 + i * 1.4));
+            float y = (0.14f + v * 0.72f) * Height + (float)Math.Sin(t * 2.6 + i * 1.9) * 58f;
+            float flap = 0.32f + 0.68f * Math.Abs((float)Math.Sin(t * 9.0 + i * 1.4));
             Color c = Spectrum[i % Spectrum.Length];
-            int a = (int)(205 * env);
+            int a = A(245 * env);
 
             var st = g.Save();
             g.TranslateTransform(x, y);
-            g.RotateTransform((i % 2 == 0 ? 20f : -20f) + (float)Math.Cos(t * 2.2 + i) * 14f);
-            g.ScaleTransform(flap, 1f);
+            g.RotateTransform((i % 2 == 0 ? 20f : -20f) + (float)Math.Cos(t * 2.4 + i) * 14f);
+            g.ScaleTransform(flap * 1.35f, 1.35f);
             using (var br = new SolidBrush(Color.FromArgb(a, c)))
-            using (var rim = new Pen(Color.FromArgb(a, Color.White), 0.9f)) {
-                g.FillEllipse(br, -14f, -10f, 13f, 11f);
-                g.FillEllipse(br, 1f, -10f, 13f, 11f);
-                g.FillEllipse(br, -10f, 0f, 9f, 9f);
-                g.FillEllipse(br, 1f, 0f, 9f, 9f);
-                g.DrawEllipse(rim, -14f, -10f, 13f, 11f);
-                g.DrawEllipse(rim, 1f, -10f, 13f, 11f);
+            using (var rim = new Pen(Color.FromArgb(a, Color.White), 1.4f)) {
+                g.FillEllipse(br, -15f, -11f, 14f, 12f);
+                g.FillEllipse(br, 1f, -11f, 14f, 12f);
+                g.FillEllipse(br, -11f, 0f, 10f, 10f);
+                g.FillEllipse(br, 1f, 0f, 10f, 10f);
+                g.DrawEllipse(rim, -15f, -11f, 14f, 12f);
+                g.DrawEllipse(rim, 1f, -11f, 14f, 12f);
             }
             g.Restore(st);
+        }
+    }
+
+    // 19. 能量冲击波（多层爆发等离子脉冲环 + 放射星芒）
+    void DrawShockwaveRings(Graphics g, float t, float env) {
+        float cx = Width / 2f, cy = Height / 2f;
+        float maxR = (float)Math.Sqrt(Width * Width + Height * Height) * 0.62f;
+        for (int i = 0; i < 6; i++) {
+            float local = (t - i * 0.45f) % 2.1f;
+            if (t < i * 0.45f) continue;
+            float p = local / 2.1f;
+            float r = 18f + maxR * (1f - (float)Math.Pow(1f - p, 1.8));
+            int a = A(250 * (1f - p) * env);
+            if (a <= 2) continue;
+            Color c = Spectrum[i % Spectrum.Length];
+            using (var halo = new Pen(Color.FromArgb(A(a * 0.48f), c), 34f * (1f - p * 0.45f)))
+                g.DrawEllipse(halo, cx - r, cy - r, r * 2f, r * 2f);
+            using (var core = new Pen(Color.FromArgb(a, Color.White), 3.6f * (1f - p * 0.5f)))
+                g.DrawEllipse(core, cx - r, cy - r, r * 2f, r * 2f);
+        }
+        int rayA = A(175 * env * (0.5f + 0.5f * (float)Math.Sin(t * 5.0)));
+        if (rayA > 2) {
+            for (int k = 0; k < 16; k++) {
+                double ang = k * Math.PI / 8.0 + t * 0.45;
+                float rIn = 40f, rOut = Math.Min(Width, Height) * 0.42f;
+                var p0 = new PointF(cx + (float)Math.Cos(ang) * rIn, cy + (float)Math.Sin(ang) * rIn);
+                var p1 = new PointF(cx + (float)Math.Cos(ang) * rOut, cy + (float)Math.Sin(ang) * rOut);
+                using (var pen = new Pen(Color.FromArgb(rayA, Spectrum[k % Spectrum.Length]), 2.2f))
+                    g.DrawLine(pen, p0, p1);
+            }
+        }
+    }
+
+    // 20. 彩带礼花雨（95 片高饱和旋转彩带彩纸庆典飘落）
+    void DrawConfettiParty(Graphics g, float t, float env) {
+        Color[] cols = { ElectricCyan, WarmGold, SakuraPale, SoftMint, SoftLilac, CoralRed };
+        for (int i = 0; i < 95; i++) {
+            float u = (float)((i * 0.61803398875) % 1.0);
+            float v = (float)((i * 0.38196601125) % 1.0);
+            float spd = 0.24f + (i % 5) * 0.055f;
+            float y = ((v + t * spd) % 1.15f - 0.08f) * Height;
+            float x = u * Width + (float)Math.Sin(t * 3.0 + i * 1.4) * 58f;
+            float spin = (float)(t * (160.0 + (i % 4) * 45.0) + i * 37.0);
+            float flip = 0.35f + 0.65f * Math.Abs((float)Math.Cos(t * 4.5 + i));
+            int a = A(248 * env);
+            if (a <= 2) continue;
+
+            var st = g.Save();
+            g.TranslateTransform(x, y);
+            g.RotateTransform(spin);
+            g.ScaleTransform(1f, flip);
+            using (var br = new SolidBrush(Color.FromArgb(a, cols[i % cols.Length]))) {
+                if (i % 3 == 0) g.FillEllipse(br, -5f, -5f, 10f, 10f);
+                else if (i % 3 == 1) g.FillRectangle(br, -9f, -3.5f, 18f, 7f);
+                else g.FillPolygon(br, new[] { new PointF(0, -8f), new PointF(7f, 6f), new PointF(-7f, 6f) });
+            }
+            g.Restore(st);
+        }
+    }
+
+    // 21. 霓虹心电波（屏幕上下沿双通道激光心电脉冲）
+    void DrawNeonHeartbeat(Graphics g, float t, float env) {
+        int ptsCount = 96;
+        float[] baseYs = { Height * 0.14f, Height * 0.86f };
+        Color[] cols = { ElectricCyan, SakuraPale };
+        for (int ch = 0; ch < 2; ch++) {
+            var pts = new PointF[ptsCount];
+            float headU = (t * 0.55f + ch * 0.5f) % 1f;
+            for (int i = 0; i < ptsCount; i++) {
+                float u = i / (float)(ptsCount - 1);
+                float d = (u - headU + 1f) % 1f;
+                float spike = 0f;
+                if (d < 0.08f) {
+                    float f = d / 0.08f;
+                    spike = (float)(Math.Sin(f * Math.PI * 3.0) * Math.Sin(f * Math.PI)) * 68f;
+                }
+                float y = baseYs[ch] + (ch == 0 ? spike : -spike);
+                pts[i] = new PointF(u * Width, y);
+            }
+            using (var glow = new Pen(Color.FromArgb(A(115 * env), cols[ch]), 14f)) g.DrawLines(glow, pts);
+            using (var core = new Pen(Color.FromArgb(A(245 * env), cols[ch]), 3.5f)) g.DrawLines(core, pts);
+            float hx = headU * Width, hy = baseYs[ch];
+            using (var halo = new SolidBrush(Color.FromArgb(A(170 * env), cols[ch]))) g.FillEllipse(halo, hx - 12f, hy - 12f, 24f, 24f);
+            using (var dot = new SolidBrush(Color.FromArgb(A(255 * env), Color.White))) g.FillEllipse(dot, hx - 4.5f, hy - 4.5f, 9f, 9f);
+        }
+    }
+
+    // 22. 赛博雷达扫（全屏科幻扫描光扇 + 目标脉冲点）
+    void DrawCyberRadar(Graphics g, float t, float env) {
+        float cx = Width / 2f, cy = Height / 2f;
+        float maxR = Math.Max(100f, Math.Min(Width, Height) * 0.46f);
+        int ga = A(135 * env);
+        using (var ringPen = new Pen(Color.FromArgb(ga, SoftMint), 1.6f)) {
+            for (int k = 1; k <= 4; k++) {
+                float r = maxR * (k / 4f);
+                g.DrawEllipse(ringPen, cx - r, cy - r, r * 2f, r * 2f);
+            }
+            g.DrawLine(ringPen, cx - maxR, cy, cx + maxR, cy);
+            g.DrawLine(ringPen, cx, cy - maxR, cx, cy + maxR);
+        }
+        float sweepDeg = (t * 155f) % 360f;
+        for (int s = 0; s < 14; s++) {
+            float sa = sweepDeg - s * 4.2f;
+            int a = A((150 - s * 10) * env);
+            if (a <= 2) continue;
+            using (var br = new SolidBrush(Color.FromArgb(a, SoftMint)))
+                g.FillPie(br, cx - maxR, cy - maxR, maxR * 2f, maxR * 2f, sa - 5f, 5f);
+        }
+        double rad = sweepDeg * Math.PI / 180.0;
+        using (var lead = new Pen(Color.FromArgb(A(255 * env), Color.White), 2.8f))
+            g.DrawLine(lead, cx, cy, cx + (float)Math.Cos(rad) * maxR, cy + (float)Math.Sin(rad) * maxR);
+        for (int b = 0; b < 8; b++) {
+            double ba = b * 0.785 + 0.3;
+            float brDist = maxR * (0.3f + (b % 3) * 0.25f);
+            float bx = cx + (float)Math.Cos(ba) * brDist;
+            float by = cy + (float)Math.Sin(ba) * brDist;
+            float diff = (float)(((sweepDeg - ba * 180.0 / Math.PI) % 360.0 + 360.0) % 360.0);
+            float ping = Math.Max(0.18f, 1f - diff / 220f);
+            int pa = A(245 * ping * env);
+            using (var br = new SolidBrush(Color.FromArgb(pa, ElectricCyan))) g.FillEllipse(br, bx - 6f, by - 6f, 12f, 12f);
+            using (var ring = new Pen(Color.FromArgb(A(pa * 0.7f), Color.White), 1.5f)) g.DrawEllipse(ring, bx - 14f * (1.2f - ping * 0.5f), by - 14f * (1.2f - ping * 0.5f), 28f * (1.2f - ping * 0.5f), 28f * (1.2f - ping * 0.5f));
+        }
+    }
+
+    // 23. 雷霆电弧幕（四边闪烁高压锯齿闪电）
+    void DrawLightningArcs(Graphics g, float t, float env) {
+        int stepSlot = (int)(t * 14f);
+        for (int edge = 0; edge < 4; edge++) {
+            int segs = 18;
+            var pts = new PointF[segs + 1];
+            float flash = 0.45f + 0.55f * (float)Math.Abs(Math.Sin(t * 17f + edge * 2.1f));
+            int a = A(250 * flash * env);
+            if (a <= 2) continue;
+            for (int i = 0; i <= segs; i++) {
+                float u = i / (float)segs;
+                float j1 = (float)Math.Sin((i * 19.3 + stepSlot * 7.1 + edge * 13.7)) * 34f;
+                float j2 = (float)Math.Cos((i * 31.7 + stepSlot * 11.3 + edge * 5.9)) * 18f;
+                if (i == 0 || i == segs) { j1 = 0; j2 = 0; }
+                if (edge == 0) pts[i] = new PointF(u * Width, Math.Abs(j1 + j2) + 8f);
+                else if (edge == 1) pts[i] = new PointF(u * Width, Height - Math.Abs(j1 + j2) - 8f);
+                else if (edge == 2) pts[i] = new PointF(Math.Abs(j1 + j2) + 8f, u * Height);
+                else pts[i] = new PointF(Width - Math.Abs(j1 + j2) - 8f, u * Height);
+            }
+            using (var aura = new Pen(Color.FromArgb(A(a * 0.45f), ElectricCyan), 14f) { LineJoin = LineJoin.Round }) g.DrawLines(aura, pts);
+            using (var mid = new Pen(Color.FromArgb(a, IceBlue), 5f) { LineJoin = LineJoin.Round }) g.DrawLines(mid, pts);
+            using (var core = new Pen(Color.FromArgb(a, Color.White), 2f) { LineJoin = LineJoin.Round }) g.DrawLines(core, pts);
+        }
+    }
+
+    // 24. 跃动音浪柱（全屏底部+顶部律动霓虹频谱柱）
+    void DrawSpectrumBars(Graphics g, float t, float env) {
+        int bars = 42;
+        float slotW = (float)Width / bars;
+        float barW = Math.Max(4f, slotW * 0.62f);
+        for (int i = 0; i < bars; i++) {
+            float u = i / (float)bars;
+            float amp = 0.25f + 0.75f * Math.Abs((float)(Math.Sin(t * 6.5 + i * 0.45) * Math.Cos(t * 3.1 - i * 0.28) + 0.45f * Math.Sin(t * 11.0 + i)));
+            float h = Math.Max(14f, Math.Min(Height * 0.34f, amp * Height * 0.26f));
+            float x = i * slotW + (slotW - barW) / 2f;
+            Color c = Spectrum[i % Spectrum.Length];
+            int a = A(220 * env);
+            using (var gb = new LinearGradientBrush(new PointF(x, Height), new PointF(x, Height - h), Color.FromArgb(a, c), Color.FromArgb(A(a * 0.55f), Color.White)))
+                g.FillRectangle(gb, x, Height - h, barW, h);
+            using (var cap = new SolidBrush(Color.FromArgb(A(255 * env), Color.White)))
+                g.FillRectangle(cap, x, Height - h - 7f, barW, 3.5f);
+            float th = h * 0.48f;
+            using (var tgb = new LinearGradientBrush(new PointF(x, 0), new PointF(x, th), Color.FromArgb(A(a * 0.7f), c), Color.Transparent))
+                g.FillRectangle(tgb, x, 0, barW, th);
+        }
+    }
+
+    // 25. 炽焰火星雨（热浪底边 + 80 颗高亮余烬升腾）
+    void DrawRisingEmbers(Graphics g, float t, float env) {
+        float hBand = Math.Max(20f, Height * 0.22f);
+        using (var heat = new LinearGradientBrush(new PointF(0, Height), new PointF(0, Height - hBand), Color.FromArgb(A(155 * env), Color.FromArgb(255, 88, 32)), Color.Transparent))
+            g.FillRectangle(heat, 0, Height - hBand, Width, hBand);
+        for (int i = 0; i < 80; i++) {
+            float u = (float)((i * 0.61803398875) % 1.0);
+            float v = (float)((i * 0.38196601125) % 1.0);
+            float spd = 0.20f + (i % 4) * 0.07f;
+            float progress = (v + t * spd) % 1.15f;
+            float y = (1.06f - progress) * Height;
+            float x = u * Width + (float)Math.Sin(t * 2.8 + i * 1.9) * 48f;
+            float sz = 3f + (i % 4) * 1.8f;
+            int a = A(250 * Math.Max(0f, 1f - progress * 0.72f) * env);
+            if (a <= 2) continue;
+            Color c = i % 3 == 0 ? WarmGold : (i % 3 == 1 ? CoralRed : Color.FromArgb(255, 140, 42));
+            using (var halo = new SolidBrush(Color.FromArgb(A(a * 0.4f), c))) g.FillEllipse(halo, x - sz * 2f, y - sz * 2f, sz * 4f, sz * 4f);
+            using (var core = new SolidBrush(Color.FromArgb(a, Color.White))) g.FillEllipse(core, x - sz * 0.45f, y - sz * 0.45f, sz * 0.9f, sz * 0.9f);
+        }
+    }
+
+    // 26. 绚彩万花筒（12 瓣旋转曼陀罗 + 双向星轮）
+    void DrawKaleidoscope(Graphics g, float t, float env) {
+        float cx = Width / 2f, cy = Height / 2f;
+        float maxR = Math.Min(Width, Height) * 0.38f;
+        int petals = 12;
+        var st = g.Save();
+        g.TranslateTransform(cx, cy);
+        g.RotateTransform(t * 36f);
+        for (int i = 0; i < petals; i++) {
+            var ps = g.Save();
+            g.RotateTransform(i * (360f / petals));
+            Color c = Spectrum[i % Spectrum.Length];
+            int a = A(175 * env);
+            using (var br = new SolidBrush(Color.FromArgb(A(a * 0.35f), c)))
+            using (var pen = new Pen(Color.FromArgb(a, c), 2.4f)) {
+                g.FillEllipse(br, -maxR * 0.16f, -maxR, maxR * 0.32f, maxR * 0.9f);
+                g.DrawEllipse(pen, -maxR * 0.16f, -maxR, maxR * 0.32f, maxR * 0.9f);
+            }
+            g.Restore(ps);
+        }
+        g.RotateTransform(-t * 72f);
+        int innerA = A(230 * env);
+        using (var pen2 = new Pen(Color.FromArgb(innerA, WarmGold), 2.5f)) {
+            float ir = maxR * 0.46f;
+            for (int k = 0; k < 6; k++) {
+                float ang = k * 60f;
+                double a1 = ang * Math.PI / 180.0, a2 = (ang + 180f) * Math.PI / 180.0;
+                g.DrawLine(pen2, (float)Math.Cos(a1) * ir, (float)Math.Sin(a1) * ir, (float)Math.Cos(a2) * ir, (float)Math.Sin(a2) * ir);
+            }
+            g.DrawEllipse(pen2, -ir, -ir, ir * 2f, ir * 2f);
+        }
+        g.Restore(st);
+    }
+
+    // 27. 彩虹光浪扫（宽幅全光谱斜扫 + 星芒闪烁）
+    void DrawRainbowSweep(Graphics g, float t, float env) {
+        float diag = Width + Height;
+        float pos = ((t * 0.46f) % 1.4f - 0.2f) * diag;
+        float bandW = Math.Min(Width, Height) * 0.42f;
+        for (int i = 0; i < Spectrum.Length; i++) {
+            float shift = pos + (i - Spectrum.Length / 2f) * (bandW / Spectrum.Length);
+            int a = A(135 * env);
+            if (a <= 2) continue;
+            using (var pen = new Pen(Color.FromArgb(a, Spectrum[i]), bandW / Spectrum.Length + 6f))
+                g.DrawLine(pen, shift - Height * 0.4f, 0, shift + Height * 0.4f, Height);
+        }
+        for (int s = 0; s < 28; s++) {
+            float sx = (float)((s * 0.61803398875) % 1.0) * Width;
+            float sy = (float)((s * 0.38196601125) % 1.0) * Height;
+            float pulse = 0.5f + 0.5f * (float)Math.Sin(t * 7.0 + s * 1.7);
+            float sz = 6f + pulse * 10f;
+            int sa = A(240 * pulse * env);
+            using (var pen = new Pen(Color.FromArgb(sa, Color.White), 2f)) {
+                g.DrawLine(pen, sx - sz, sy, sx + sz, sy);
+                g.DrawLine(pen, sx, sy - sz, sx, sy + sz);
+            }
+        }
+    }
+
+    // 28. 星际跃迁速（120 条中心放射超光速星光线）
+    void DrawHyperspaceWarp(Graphics g, float t, float env) {
+        float cx = Width / 2f, cy = Height / 2f;
+        float maxDist = (float)Math.Sqrt(cx * cx + cy * cy) + 40f;
+        for (int i = 0; i < 120; i++) {
+            double ang = (i * 2.399963229728653) + Math.Sin(i) * 0.2;
+            float phase = ((t * (0.95f + (i % 5) * 0.18f) + (i * 0.137f)) % 1.0f);
+            float rHead = 28f + phase * phase * maxDist;
+            float len = 24f + phase * 190f;
+            float rTail = Math.Max(14f, rHead - len);
+            var p0 = new PointF(cx + (float)Math.Cos(ang) * rTail, cy + (float)Math.Sin(ang) * rTail);
+            var p1 = new PointF(cx + (float)Math.Cos(ang) * rHead, cy + (float)Math.Sin(ang) * rHead);
+            int a = A(250 * Math.Min(1f, phase * 2.2f) * env);
+            if (a <= 2 || Math.Abs(p1.X - p0.X) + Math.Abs(p1.Y - p0.Y) < 1f) continue;
+            Color c = i % 4 == 0 ? WarmGold : (i % 3 == 0 ? SoftLilac : ElectricCyan);
+            using (var gb = new LinearGradientBrush(p0, p1, Color.Transparent, Color.FromArgb(a, c)))
+            using (var pen = new Pen(gb, 1.5f + phase * 2.8f) { EndCap = LineCap.Round })
+                g.DrawLine(pen, p0, p1);
         }
     }
 }
